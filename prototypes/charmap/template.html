@@ -287,6 +287,11 @@ const hubR = (h) => Math.min(28, Math.max(5, (5.5 + 1.9 * Math.sqrt(h.words.leng
 /* ---------- drawing ---------- */
 let queued = false;
 function redraw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+// Redraw only while something moves: the camera easing to its goal, a flick, the idle drift (4 to 30 seconds after
+// the last touch, then the globe settles), or the pulses for a few seconds after a pick. When still, nothing runs.
+const DRIFT_FROM = 4000, DRIFT_TO = 30000, PULSE_FOR = 6000;
+let pulseUntil = 0, wake = 0;
+const drifting = () => dim === 3 && !reduced && !sel && !drag && now - lastMove > DRIFT_FROM && now - lastMove < DRIFT_TO;
 function frame(ts) {
   queued = false; now = ts || performance.now();
   let moving = false;
@@ -296,12 +301,23 @@ function frame(ts) {
     if (Math.abs(spin) > 1e-5 || Math.abs(tilt) > 1e-5) { // a flick keeps the globe turning for a moment
       goal.yaw += spin; cam.yaw += spin; goal.pitch = Math.max(-1.4, Math.min(1.4, goal.pitch + tilt)); cam.pitch = goal.pitch;
       spin *= .95; tilt *= .9; moving = true;
-    } else if (!sel && !drag && now - lastMove > 4000) { goal.yaw += .0015; cam.yaw = goal.yaw; }
-    if (!document.hidden) moving = true; // twinkle and pulses
+      if (Math.abs(spin) <= 1e-5 && Math.abs(tilt) <= 1e-5) spin = tilt = 0;
+    } else if (drifting()) { goal.yaw += .0015; cam.yaw = goal.yaw; moving = true; }
+    if (now < pulseUntil) moving = true; // twinkle, pulses and the ring around the pick
   }
   draw();
-  if (moving) redraw();
+  if (moving && !document.hidden) redraw();
+  else if (!moving) sleepUntilDrift();
 }
+// When everything is still, wake once for the drift to begin.
+function sleepUntilDrift() {
+  clearTimeout(wake);
+  if (dim !== 3 || reduced || sel) return;
+  const wait = lastMove + DRIFT_FROM - performance.now();
+  if (wait > 0) wake = setTimeout(redraw, wait + 20);
+}
+const pulse3 = () => { pulseUntil = performance.now() + PULSE_FOR; redraw(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) redraw(); });
 function alphaOf(n, f) {
   let a = dim === 3 ? .3 + .7 * Math.min(1, n.dp * 1.4) : 1;
   if (!inLevel(n)) a *= .1;
@@ -374,7 +390,7 @@ function draw() {
   });
   if (dim === 3) {
     hotArcs.forEach((e) => strokeArc(e.arc, C.hot, 1.8, .9));
-    if (!reduced) hotArcs.forEach((e) => pulse(e.arc, (now / 1600 + e.ph) % 1, GLOW.hot, 16));
+    if (!reduced && now < pulseUntil) hotArcs.forEach((e) => pulse(e.arc, (now / 1600 + e.ph) % 1, GLOW.hot, 16));
   }
   // a ladder step is a path through its words, in order
   if (lens.startsWith('l:') && !sel) {
@@ -386,7 +402,7 @@ function draw() {
       for (let k = 1; k < ws.length; k++) {
         const pts = arcPoints(ws[k - 1].p3, ws[k].p3, 16); pts.forEach((q) => pr(q.p, q));
         ctx.setLineDash([5, 5]); strokeArc(pts, C.focus, 1.8, .9); ctx.setLineDash([]);
-        if (!reduced) pulse(pts, (now / 2200 + k * .13) % 1, GLOW.focus, 18);
+        if (!reduced && now < pulseUntil) pulse(pts, (now / 2200 + k * .13) % 1, GLOW.focus, 18);
       }
     }
   }
@@ -418,7 +434,7 @@ function draw() {
     }
     if (n === sel || n === hover) {
       ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(n.sx, n.sy, n.r + 5, 0, 7); ctx.strokeStyle = n === sel ? C.text : C.muted; ctx.lineWidth = 2; ctx.stroke();
-      if (n === sel && dim === 3 && !reduced) { const k = (now / 1400) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(n.sx, n.sy, n.r + 5 + k * 22, 0, 7); ctx.strokeStyle = C.hot; ctx.lineWidth = 1.5; ctx.stroke(); }
+      if (n === sel && dim === 3 && !reduced && now < pulseUntil) { const k = (now / 1400) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(n.sx, n.sy, n.r + 5 + k * 22, 0, 7); ctx.strokeStyle = C.hot; ctx.lineWidth = 1.5; ctx.stroke(); }
     }
     if (n.kind === 'w' && a > .3) {
       const pri = n === sel ? 3 : f && f.has(n) ? 2 : 0;
@@ -613,7 +629,7 @@ $('panel').addEventListener('click', (e) => {
   }
 });
 function select(n, centre) {
-  sel = n;
+  sel = n; lastMove = performance.now(); if (n) pulse3();
   if (n && (centre || dim === 3)) centreOn(n, centre ? (dim === 2 ? 2.2 : 1.15) : 0); // the globe always turns to what you tap
   renderPanel(); redraw();
 }
@@ -642,7 +658,7 @@ function faceLens() {
   const c = [0, 1, 2].map((d) => ws.reduce((s, w) => s + w.p3[d], 0));
   if (Math.hypot(...c) > .01) centreOn({ p3:c });
 }
-function setLens(v) { lens = v; sel = null; $('lens').value = v; renderPanel(); home(); faceLens(); }
+function setLens(v) { lens = v; sel = null; lastMove = performance.now(); $('lens').value = v; renderPanel(); home(); faceLens(); if (v) pulse3(); }
 $('lens').onchange = (e) => setLens(e.target.value);
 $('skill').onchange = (e) => { skill = e.target.value; renderStats(); renderPanel(); redraw(); };
 $('lv').onchange = (e) => { level = +e.target.value; renderStats(); redraw(); };

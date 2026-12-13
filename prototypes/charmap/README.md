@@ -26,6 +26,6 @@ Open `dist/charmap/index.html` directly or through the dist preview server.
 ## Known limits
 
 - "Copy these words" stands in for opening a deck: the page cannot reach the app.
-- The globe redraws continuously (twinkle, pulses), paused when the tab is hidden and off with reduced motion. An app version should redraw only while something moves.
+- The globe redraws only while something moves: the camera easing, a flick, the idle drift (from 4 to 30 seconds after the last touch, then it settles), or the pulses for 6 seconds after a pick or trace. When still it draws nothing; reduced motion turns the drift, twinkle and pulses off.
 - The canvas has no text alternative of its own; search and the panel lists are the accessible way through. An app version needs a list view.
 - Not covered by the self-check, `verify.js` or CI.
