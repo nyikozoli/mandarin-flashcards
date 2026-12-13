@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Character map</title>
+<meta name="claude:search" content="An interactive map of 660 HSK 1–3 and travel Mandarin words, linked through the characters they share. On wide screens it is a night globe you turn and flick: red seals for shared characters, glowing words you know like city lights, arcs with travelling pulses between a character and its words. Trace topics, can-do ladder steps and story episodes. Flat map on phones. A prototype vocabulary graph, like a planet of Chinese characters.">
+<style>
+:root{color-scheme:dark;--bg:#12171d;--surface:#1a2129;--surface2:#222b35;--surface3:#2c3642;--line:#313c48;--text:#f1ece2;--soft:#d4cfc4;--muted:#a3acb8;--seal:#e04a2f;--known:#4fd1a1;--learn:#f0b03f;--pinyin:#ecd2a6;--focus:#8ec5ff;
+--zh:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;
+--kai:"KaiTi","楷体","STKaiti","Kaiti SC","BiauKai","AR PL UKai CN","PingFang SC","Microsoft YaHei",serif;
+--ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.45 var(--ui);overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+:lang(zh-CN){font-family:var(--zh)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;padding:12px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top))}
+h1{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.05;font-weight:700}
+h1 span{font-family:var(--kai);color:var(--seal);font-weight:400;margin-left:.3em}
+.find{margin:0;color:var(--soft);font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted);width:100%}
+.stats b{color:var(--text);font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:baseline;background:var(--surface3);box-shadow:inset 0 0 0 1.5px var(--muted)}
+.dot.known{background:var(--known);box-shadow:none}.dot.learning{background:var(--learn);box-shadow:none}
+.dot.seal{background:var(--seal);box-shadow:none}
+.src{color:var(--muted);font-size:13px}
+.src button{background:none;border:0;padding:0 2px;color:var(--pinyin);text-decoration:underline;text-underline-offset:3px;font-size:13px;min-height:28px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.bar select,.bar input{background:var(--surface2);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 10px;font-size:16px}
+.search{position:relative;flex:1 1 200px;max-width:320px}
+.search input{width:100%}
+#res{position:absolute;z-index:5;left:0;right:0;top:48px;margin:0;padding:4px;list-style:none;background:var(--surface2);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0008}
+#res button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;min-height:44px}
+#res button:hover,#res button.on{background:var(--surface3)}
+#res small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:7px;padding:0 11px;min-height:36px;font-size:14px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--surface3);color:var(--text);font-weight:600}
+#lens{max-width:260px}
+main{position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+canvas.drag{cursor:grabbing}
+.tools{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.tools button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px;line-height:1}
+.hint{position:absolute;left:68px;bottom:max(14px,env(safe-area-inset-bottom));margin:0;font-size:13px;color:var(--muted);pointer-events:none}
+#panel{position:absolute;top:14px;right:max(14px,env(safe-area-inset-right));bottom:14px;width:min(370px,42%);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px 18px;box-shadow:0 18px 40px #0007;overscroll-behavior:contain}
+#panel .x{position:sticky;top:-4px;float:right;margin:-6px -8px 0 8px;width:40px;height:40px;border-radius:10px;border:0;background:var(--surface2);font-size:18px;z-index:1}
+.big{font-family:var(--kai);font-size:52px;line-height:1.1}
+.py{color:var(--pinyin);font-size:18px}
+.en{margin:6px 0 0;font-size:17px}
+.hu{margin:2px 0 0;color:var(--soft)}
+.meta{margin:8px 0 0;color:var(--muted);font-size:14px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;background:var(--surface3);color:var(--soft)}
+.pill.known{background:var(--known);color:#05261b}.pill.learning{background:var(--learn);color:#2b1a00}
+#panel h3{display:flex;align-items:center;gap:10px;margin:18px 0 6px;font-size:15px;font-weight:600;color:var(--soft)}
+.sealb{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--seal);color:var(--text);font-family:var(--kai);font-size:24px;line-height:40px;padding:0}
+.sealb.done{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--known)}
+.sealb.lone{background:var(--surface3);cursor:default}
+.hintp{margin:0 0 8px;color:var(--soft);font-size:14px}
+.hintp i{color:var(--muted);font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-size:17px}
+.chip small{color:var(--pinyin);font-size:13px}
+.chip.cur{border-color:var(--pinyin)}
+.prog{height:8px;border-radius:99px;background:var(--surface3);overflow:hidden;margin:10px 0 4px;display:flex}
+.prog i{display:block;height:100%}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);font-size:15px}
+.btn.main{background:var(--seal);border-color:var(--seal);color:var(--text);font-weight:600}
+.note{color:var(--muted);font-size:13px;margin:6px 0 0}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px;width:min(520px,calc(100% - 32px));padding:20px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:22px}
+dialog p{margin:0 0 10px;color:var(--soft);font-size:15px}
+textarea{width:100%;height:120px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;resize:vertical}
+.err{color:#ff8a73;min-height:1.4em;margin:6px 0 0;font-size:14px}
+@media (max-width:760px){
+  header{gap:2px 12px;padding-bottom:4px}
+  h1{font-size:24px}
+  .find{display:none}
+  .stats{font-size:13px;gap:2px 10px}
+  .bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:6px;padding-bottom:8px}
+  .search{grid-column:1/-1}
+  .bar select{font-size:16px;padding:0 6px;width:100%}
+  #panel{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:auto;max-height:44%;padding:14px 14px 16px}
+  #panel .big{font-size:36px}
+  .big{font-size:42px}
+  .search{max-width:none}
+  #lens{max-width:none}
+  .hint{display:none}
+}
+@media (max-width:420px){.seg button{padding:0 8px}}
+@media (max-width:760px) and (max-height:700px){#panel{max-height:38%}.stats .src{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Character map<span lang="zh-CN">字网</span></h1>
+  <p class="find" id="find">Words that share a character sit together.</p>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="bar">
+  <div class="search">
+    <input id="q" type="search" placeholder="Find 电, diàn or electric" autocomplete="off" aria-label="Find a word or character" aria-controls="res">
+    <ul id="res" role="listbox" hidden></ul>
+  </div>
+  <select id="skill" aria-label="Colour by skill">
+    <option value="read">Reading</option><option value="chars">Characters</option><option value="recall">Recall</option><option value="listen">Listening</option>
+  </select>
+  <select id="lv" aria-label="Level">
+    <option value="0">All levels</option><option value="1">HSK 1</option><option value="2">HSK 2</option><option value="3">HSK 3</option><option value="4">Travel</option>
+  </select>
+  <select id="lens" aria-label="Trace a topic, ladder step or story episode"></select>
+  <div class="seg" id="dim" role="group" aria-label="View" hidden>
+    <button data-dim="3" aria-pressed="true">Globe</button><button data-dim="2" aria-pressed="false">Flat</button>
+  </div>
+</div>
+<main>
+  <canvas id="cv" tabindex="0" aria-label="Map of words linked by shared characters. Use the search, the panel lists and the arrow and plus or minus keys to move around."></canvas>
+  <div class="tools">
+    <button id="zin" aria-label="Zoom in">+</button>
+    <button id="zout" aria-label="Zoom out">−</button>
+    <button id="home" aria-label="Show the whole map">⌂</button>
+  </div>
+  <p class="hint" id="hint"></p>
+  <aside id="panel" aria-live="polite" hidden></aside>
+</main>
+<dialog id="load">
+  <h2>Load your progress</h2>
+  <p>In the flashcard app open Settings → Data → Export progress, copy the code and paste it here, or open a saved progress file. It stays in this browser.</p>
+  <textarea id="code" aria-label="Progress code" placeholder='{"app":"mandarin-hsk-flashcards", …}'></textarea>
+  <div class="acts">
+    <label class="btn" style="display:inline-flex;align-items:center">Open a file<input id="file" type="file" accept=".json,.txt,application/json,text/plain" hidden></label>
+    <button class="btn main" id="useCode">Use this progress</button>
+    <button class="btn" id="useSample">Use sample progress</button>
+    <button class="btn" id="cancel">Cancel</button>
+  </div>
+  <p class="err" id="err" role="alert"></p>
+</dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const C = { pinyin:'#ecd2a6', bg:'#12171d', line:'#3a4654', hot:'#ecd2a6', text:'#f1ece2', muted:'#a3acb8', seal:'#e04a2f', known:'#4fd1a1', learn:'#f0b03f', newf:'#2c3642', focus:'#8ec5ff' };
+const LV = { 1:'HSK 1', 2:'HSK 2', 3:'HSK 3', 4:'Travel' };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const $ = (id) => document.getElementById(id);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- data ---------- */
+const W = D.words.map(([zh, py, en, hu, lv, tp, p2, p3], i) => ({ kind:'w', i, zh, py, en, hu, lv, tp, p2, p3, hubs:[], hub:null }));
+const NODES = W.slice();
+const HUB = D.hubs.map(([ch, w, m, p2, p3], j) => ({ j, ch, w, m, p2, p3 }));
+HUB.forEach((h) => {
+  if (h.w >= 0) { h.node = W[h.w]; W[h.w].hub = h; }
+  else { h.node = { kind:'c', hub:h, p2:h.p2, p3:h.p3, i:NODES.length }; NODES.push(h.node); }
+  h.m.forEach((i) => W[i].hubs.push(h));
+  h.words = (h.w >= 0 ? [W[h.w]] : []).concat(h.m.map((i) => W[i]));
+});
+const EDGES = [];
+HUB.forEach((h) => h.m.forEach((i) => EDGES.push([h.node, W[i], h])));
+const hubOf = Object.fromEntries(HUB.map((h) => [h.ch, h]));
+const TOP = D.topics, LAD = D.ladder, STORY = D.story;
+const linked = new Set(); HUB.forEach((h) => h.words.forEach((w) => linked.add(w)));
+
+/* ---------- progress ---------- */
+const SKILL_NAME = { read:'Reading', chars:'Characters', recall:'Recall', listen:'Listening' };
+const KEY = 'charmap.progress.v1';
+const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+function sampleProgress() {
+  const rate = { 1:[.8,.12], 2:[.45,.2], 3:[.12,.15], 4:[.05,.08] }, shift = { read:0, chars:-.2, recall:-.25, listen:-.1 }, marks = {};
+  Object.keys(shift).forEach((k) => {
+    const m = marks[k] = {};
+    W.forEach((w) => { const [kn, le] = rate[w.lv], a = Math.max(0, kn + shift[k]), r = hash(w.zh + k); if (r < a) m[w.zh] = 'known'; else if (r < a + le) m[w.zh] = 'learning'; });
+  });
+  return { marks, story:7, sample:true };
+}
+function readProgress(text) {
+  let o; try { o = JSON.parse(String(text || '').trim()); } catch (e) { return { error:'That is not a progress code. Paste the whole code you copied.' }; }
+  const p = o && o.app === 'mandarin-hsk-flashcards' ? o.progress : o;
+  if (!p || typeof p !== 'object' || !p.status || typeof p.status !== 'object') return { error:'This code holds no flashcard progress.' };
+  const clean = (m) => { const out = {}; if (m && typeof m === 'object') Object.keys(m).forEach((k) => { if (m[k] === 'known' || m[k] === 'learning') out[k] = m[k]; }); return out; };
+  const sk = p.skills || {}, marks = { read: clean(p.status) };
+  ['chars', 'recall', 'listen'].forEach((k) => { marks[k] = clean(sk[k] && sk[k].status); });
+  const st = p.story && Number.isFinite(+p.story.unlocked) ? Math.max(1, Math.floor(+p.story.unlocked)) : 1;
+  return { marks, story:st, sample:false };
+}
+let prog = sampleProgress();
+try { const s = localStorage.getItem(KEY); if (s) { const r = readProgress(s); if (!r.error) prog = r; } } catch (e) {}
+let skill = 'read', level = 0;
+const status = (w, k) => prog.marks[k || skill][w.zh] || 'new';
+const complete = (h) => h.words.every((w) => status(w) === 'known');
+
+/* ---------- view state ---------- */
+const wide = matchMedia('(min-width: 900px) and (pointer: fine)');
+let dim = wide.matches ? 3 : 2;
+const cam = { s:1, cx:0, cy:0, yaw:.5, pitch:-.3 }, goal = { ...cam };
+let sel = null, lens = '', hover = null, lastMove = 0, spin = 0, tilt = 0, now = 0;
+const cv = $('cv'), ctx = cv.getContext('2d');
+let cw = 0, ch = 0, dpr = 1;
+
+/* ---------- focus: what the selection or lens lights up ---------- */
+function lensWords() {
+  if (!lens) return null;
+  const [k, v] = lens.split(':'), n = +v;
+  if (k === 't') return W.filter((w) => w.tp === n);
+  if (k === 'l') return LAD[n][4].map((i) => W[i]);
+  if (k === 's') return STORY[n][3].map((i) => W[i]);
+  if (k === 'so') { const set = new Set(); STORY.slice(0, prog.story).forEach((e) => e[3].forEach((i) => set.add(W[i]))); return [...set]; }
+  return null;
+}
+function focusSet() {
+  if (sel) {
+    const f = new Set([sel]);
+    const hubs = sel.kind === 'c' ? [sel.hub] : sel.hubs.concat(sel.hub ? [sel.hub] : []);
+    hubs.forEach((h) => { f.add(h.node); h.words.forEach((w) => f.add(w)); });
+    return f;
+  }
+  const lw = lensWords(); if (!lw) return null;
+  const f = new Set(lw);
+  HUB.forEach((h) => { if (h.words.filter((w) => f.has(w)).length >= 2) f.add(h.node); });
+  return f;
+}
+const inLevel = (n) => !level || (n.kind === 'c' ? n.hub.words.some((w) => w.lv === level) : n.lv === level);
+
+/* ---------- the globe's fixed scenery ---------- */
+// Ideas borrowed: a sunflower (Fibonacci) dot shell that twinkles (Stripe), a halo and a horizon that hides the far side
+// (GitHub), links as arcs that rise with their length and carry travelling pulses (Stripe's arcs, 3d-force-graph's particles).
+const DIST = 3.2, HZ = 1 / DIST;
+const DOTS = [];
+for (let k = 0, n = 1500; k < n; k++) { const y = 1 - (2 * k + 1) / n, r = Math.sqrt(1 - y * y), a = k * 2.39996; DOTS.push({ p:[Math.cos(a) * r, y, Math.sin(a) * r], ph:hash('d' + k) * 6.283 }); }
+let sd = 42; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+const STARS = [...Array(240)].map(() => ({ x:rnd(), y:rnd(), r:.35 + rnd() * 1.1, a:.12 + rnd() * .45 }));
+function arcPoints(A, B, n) {
+  const dt = Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])), h = .03 + .3 * Math.acos(dt) / Math.PI, out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, m = [0, 1, 2].map((d) => A[d] * (1 - t) + B[d] * t), l = Math.hypot(...m) || 1, r = 1 + h * Math.sin(Math.PI * t);
+    out.push({ p:m.map((v) => v / l * r) });
+  }
+  return out;
+}
+EDGES.forEach((e) => { e.arc = arcPoints(e[0].p3, e[1].p3, 12); e.ph = hash(e[2].ch + e[1].zh); });
+function sprite(col) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, col + 'cc'); gr.addColorStop(.25, col + '55'); gr.addColorStop(1, col + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
+}
+const GLOW = { known:sprite(C.known), learning:sprite(C.learn), seal:sprite(C.seal), hot:sprite(C.hot), focus:sprite(C.focus) };
+
+/* ---------- projection ---------- */
+// The middle of the free part of the map: beside the panel on wide screens, above it on phones.
+let pw = 0, ph = 0, rs = 0, gmx = 0, gmy = 0;
+const mid = () => (!pw ? [cw / 2, ch / 2] : cw > 760 ? [(cw - pw - 14) / 2, ch / 2] : [cw / 2, Math.max(60, (ch - ph - 8) / 2)]);
+let rot = null;
+function pr(p, o) {
+  const [cy, sy, cp, sp, mx, my, base] = rot;
+  const x = p[0], y = p[1], z = p[2];
+  const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+  const f = DIST / (DIST - z2);
+  o.sx = mx + x1 * base * cam.s * f; o.sy = my + y1 * base * cam.s * f; o.k = f; o.z = z2;
+  o.off = z2 < HZ && Math.hypot(o.sx - mx, o.sy - my) < rs - .5; // behind the horizon
+  return o;
+}
+function project() {
+  const [mx, my] = mid();
+  if (dim === 2) {
+    const base = Math.min(cw, ch) * .47;
+    NODES.forEach((n) => { n.sx = mx + (n.p2[0] - cam.cx) * base * cam.s; n.sy = my + (n.p2[1] - cam.cy) * base * cam.s; n.k = 1; n.dp = 1; n.off = false; });
+    TOP.forEach((t) => { t.sx = mx + (t.p2[0] - cam.cx) * base * cam.s; t.sy = my + (t.p2[1] - cam.cy) * base * cam.s; t.dp = 1; t.off = false; });
+    return;
+  }
+  const base = Math.min(cw - (pw && cw > 760 ? pw + 14 : 0), ch) * .33;
+  rot = [Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch), Math.sin(cam.pitch), mx, my, base];
+  rs = base * cam.s * DIST / Math.sqrt(DIST * DIST - 1); gmx = mx; gmy = my;
+  NODES.forEach((n) => { pr(n.p3, n); n.dp = Math.max(0, n.z); });
+  TOP.forEach((t) => { pr(t.p3.map((v) => v * 1.06), t); t.dp = Math.max(0, t.z); });
+}
+const zoomK = () => Math.sqrt(cam.s);
+const wordR = (n) => Math.min(9, Math.max(2.2, 2.6 * zoomK() * n.k * (dim === 3 ? .8 : 1)));
+const hubR = (h) => Math.min(28, Math.max(5, (5.5 + 1.9 * Math.sqrt(h.words.length)) * zoomK() * h.node.k * (dim === 3 ? .72 : 1)));
+
+/* ---------- drawing ---------- */
+let queued = false;
+function redraw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+function frame(ts) {
+  queued = false; now = ts || performance.now();
+  let moving = false;
+  const ease = reduced ? 1 : dim === 3 ? .09 : .2;
+  ['s', 'cx', 'cy', 'yaw', 'pitch'].forEach((k) => { const d = goal[k] - cam[k]; if (Math.abs(d) > 1e-4) { cam[k] += d * ease; moving = true; } else cam[k] = goal[k]; });
+  if (dim === 3 && !reduced) {
+    if (Math.abs(spin) > 1e-5 || Math.abs(tilt) > 1e-5) { // a flick keeps the globe turning for a moment
+      goal.yaw += spin; cam.yaw += spin; goal.pitch = Math.max(-1.4, Math.min(1.4, goal.pitch + tilt)); cam.pitch = goal.pitch;
+      spin *= .95; tilt *= .9; moving = true;
+    } else if (!sel && !drag && now - lastMove > 4000) { goal.yaw += .0015; cam.yaw = goal.yaw; }
+    if (!document.hidden) moving = true; // twinkle and pulses
+  }
+  draw();
+  if (moving) redraw();
+}
+function alphaOf(n, f) {
+  let a = dim === 3 ? .3 + .7 * Math.min(1, n.dp * 1.4) : 1;
+  if (!inLevel(n)) a *= .1;
+  else if (f && !f.has(n)) a *= .16;
+  return a;
+}
+function drawScenery() {
+  // night sky with a slow parallax of stars
+  const g = ctx.createRadialGradient(gmx, gmy, rs * .5, gmx, gmy, Math.max(cw, ch));
+  g.addColorStop(0, '#16202a'); g.addColorStop(1, '#0b0f14');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+  ctx.fillStyle = C.text;
+  STARS.forEach((s) => {
+    const x = ((s.x * cw + cam.yaw * 30 * s.r) % cw + cw) % cw, y = ((s.y * ch + cam.pitch * 30 * s.r) % ch + ch) % ch;
+    ctx.globalAlpha = s.a * (reduced ? 1 : .75 + .25 * Math.sin(now * .001 + s.x * 40)); ctx.fillRect(x, y, s.r, s.r);
+  });
+  // halo, then the body lit from the upper left
+  ctx.globalAlpha = 1;
+  const halo = ctx.createRadialGradient(gmx, gmy, rs * .92, gmx, gmy, rs * 1.32);
+  halo.addColorStop(0, 'rgba(236,210,166,.22)'); halo.addColorStop(.35, 'rgba(224,74,47,.07)'); halo.addColorStop(1, 'rgba(224,74,47,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(gmx, gmy, rs * 1.32, 0, 7); ctx.fill();
+  const body = ctx.createRadialGradient(gmx - rs * .35, gmy - rs * .4, rs * .1, gmx, gmy, rs);
+  body.addColorStop(0, '#26313d'); body.addColorStop(.7, '#161d25'); body.addColorStop(1, '#10151b');
+  ctx.fillStyle = body; ctx.beginPath(); ctx.arc(gmx, gmy, rs, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(236,210,166,.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gmx, gmy, rs, 0, 7); ctx.stroke();
+  // the dot shell, darker towards the rim
+  const o = {}; ctx.fillStyle = C.muted;
+  DOTS.forEach((d) => {
+    pr(d.p, o); if (o.z < HZ) return;
+    ctx.globalAlpha = (.07 + .22 * o.z) * (reduced ? 1 : .8 + .2 * Math.sin(now * .0016 + d.ph));
+    const r = .7 * o.k * zoomK(); ctx.fillRect(o.sx - r / 2, o.sy - r / 2, r, r);
+  });
+}
+function strokeArc(pts, color, width, alpha) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
+  ctx.beginPath(); let on = false;
+  pts.forEach((q) => { if (q.off) { on = false; return; } if (on) ctx.lineTo(q.sx, q.sy); else { ctx.moveTo(q.sx, q.sy); on = true; } });
+  ctx.stroke();
+}
+function pulse(pts, t, img, size) {
+  const i = t * (pts.length - 1), k = Math.floor(i), q = pts[k], q2 = pts[Math.min(k + 1, pts.length - 1)];
+  if (q.off || q2.off) return;
+  const x = q.sx + (q2.sx - q.sx) * (i - k), y = q.sy + (q2.sy - q.sy) * (i - k);
+  ctx.globalAlpha = 1; ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
+}
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  project();
+  if (dim === 3) drawScenery(); else { ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cw, ch); }
+  const f = focusSet();
+  const lensTopic = lens.startsWith('t:') ? +lens.slice(2) : -1;
+  // links: straight in 2D, rising arcs on the globe
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const hotArcs = [];
+  EDGES.forEach((e) => {
+    const [a, b] = e;
+    const hot = f && f.has(a) && f.has(b);
+    if (dim === 2) {
+      let al = Math.min(alphaOf(a, f), alphaOf(b, f)) * (hot ? .95 : .55);
+      if (f && !hot) al = Math.min(al, .08);
+      ctx.globalAlpha = al; ctx.strokeStyle = hot ? C.hot : C.line; ctx.lineWidth = hot ? 1.6 : 1;
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      return;
+    }
+    if (a.off && b.off && !hot) return;
+    e.arc.forEach((q) => pr(q.p, q));
+    if (!inLevel(a) || !inLevel(b)) { strokeArc(e.arc, C.line, 1, .05); return; }
+    if (hot) { hotArcs.push(e); return; }
+    strokeArc(e.arc, C.line, 1, f ? .07 : .22 + .4 * Math.max(0, Math.min(1, (a.z + b.z) / 2)));
+  });
+  if (dim === 3) {
+    hotArcs.forEach((e) => strokeArc(e.arc, C.hot, 1.8, .9));
+    if (!reduced) hotArcs.forEach((e) => pulse(e.arc, (now / 1600 + e.ph) % 1, GLOW.hot, 16));
+  }
+  // a ladder step is a path through its words, in order
+  if (lens.startsWith('l:') && !sel) {
+    const ws = LAD[+lens.slice(2)][4].map((i) => W[i]);
+    if (dim === 2) {
+      ctx.globalAlpha = .85; ctx.strokeStyle = C.focus; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ws.forEach((w, k) => (k ? ctx.lineTo(w.sx, w.sy) : ctx.moveTo(w.sx, w.sy))); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      for (let k = 1; k < ws.length; k++) {
+        const pts = arcPoints(ws[k - 1].p3, ws[k].p3, 16); pts.forEach((q) => pr(q.p, q));
+        ctx.setLineDash([5, 5]); strokeArc(pts, C.focus, 1.8, .9); ctx.setLineDash([]);
+        if (!reduced) pulse(pts, (now / 2200 + k * .13) % 1, GLOW.focus, 18);
+      }
+    }
+  }
+  // nodes, far to near
+  const order = NODES.filter((n) => !n.off && n.sx > -40 && n.sy > -40 && n.sx < cw + 40 && n.sy < ch + 40);
+  if (dim === 3) order.sort((a, b) => a.z - b.z); else order.sort((a, b) => (a.kind === 'c' || a.hub ? 1 : 0) - (b.kind === 'c' || b.hub ? 1 : 0));
+  const labels = [];
+  order.forEach((n) => {
+    const a = alphaOf(n, f);
+    const isHub = n.kind === 'c' || n.hub;
+    if (isHub) {
+      const h = n.hub, r = hubR(h);
+      if (dim === 3 && a > .3) { ctx.globalAlpha = a * .55; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(GLOW.seal, n.sx - r * 2.2, n.sy - r * 2.2, r * 4.4, r * 4.4); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.globalAlpha = a;
+      if (complete(h)) { ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 3, 0, 7); ctx.strokeStyle = C.known; ctx.lineWidth = 2.5; ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 7); ctx.fillStyle = C.seal; ctx.fill();
+      if (r >= 7) { ctx.fillStyle = C.text; ctx.font = Math.round(r * 1.15) + 'px ' + 'KaiTi,STKaiti,"Kaiti SC","PingFang SC","Microsoft YaHei",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(h.ch, n.sx, n.sy + r * .04); }
+      if (n.kind === 'w') { const s = status(n); if (s !== 'new') { ctx.beginPath(); ctx.arc(n.sx + r * .72, n.sy + r * .72, Math.max(2.5, r * .28), 0, 7); ctx.fillStyle = s === 'known' ? C.known : C.learn; ctx.fill(); ctx.strokeStyle = C.bg; ctx.lineWidth = 1.5; ctx.stroke(); } }
+      n.r = r;
+    } else {
+      const r = wordR(n), s = status(n);
+      // on the globe, what you know glows like city lights at night
+      if (dim === 3 && s !== 'new' && a > .25) { ctx.globalAlpha = Math.min(1, a * (s === 'known' ? 1.2 : .75)); ctx.globalCompositeOperation = 'lighter'; const g = r * (s === 'known' ? 6.5 : 4.5); ctx.drawImage(GLOW[s], n.sx - g / 2, n.sy - g / 2, g, g); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 7);
+      if (s === 'new') { ctx.fillStyle = C.newf; ctx.fill(); ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.stroke(); }
+      else { ctx.fillStyle = s === 'known' ? C.known : C.learn; ctx.fill(); }
+      n.r = r;
+    }
+    if (n === sel || n === hover) {
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(n.sx, n.sy, n.r + 5, 0, 7); ctx.strokeStyle = n === sel ? C.text : C.muted; ctx.lineWidth = 2; ctx.stroke();
+      if (n === sel && dim === 3 && !reduced) { const k = (now / 1400) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(n.sx, n.sy, n.r + 5 + k * 22, 0, 7); ctx.strokeStyle = C.hot; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+    if (n.kind === 'w' && a > .3) {
+      const pri = n === sel ? 3 : f && f.has(n) ? 2 : 0;
+      const zoomed = dim === 2 ? cam.s >= 2.6 : cam.s >= 1.9 && n.z > .6;
+      if (pri || zoomed || n === hover) labels.push([pri + (n.hub ? .5 : 0) + n.dp, n, a]);
+    }
+  });
+  // topic names, the constellations
+  const showTopics = dim === 3 || cam.s < 2.4;
+  if (showTopics) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    TOP.forEach((t, i) => {
+      if (t.off || (dim === 3 && t.z < .3)) return;
+      let a = dim === 3 ? Math.min(.85, (t.z - .3) * 1.6) : Math.max(0, Math.min(.75, (2.4 - cam.s) / 1.2));
+      if (f) a *= i === lensTopic ? 1.4 : .35;
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.font = '600 ' + Math.round(dim === 3 ? 11 + 4 * t.k * zoomK() : 15) + 'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+      ctx.fillStyle = i === lensTopic ? C.hot : dim === 3 ? C.pinyin : C.muted;
+      ctx.lineWidth = 4; ctx.strokeStyle = C.bg; ctx.strokeText(t.zh + ' ' + t.short, t.sx, t.sy); ctx.fillText(t.zh + ' ' + t.short, t.sx, t.sy);
+    });
+  }
+  // word labels, the most important first, never on top of each other
+  labels.sort((x, y) => y[0] - x[0]);
+  const boxes = [];
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const zhFont = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif';
+  labels.slice(0, 220).forEach(([p, n, a]) => {
+    const size = p >= 3 ? 18 : 15;
+    ctx.font = (p >= 2 ? '600 ' : '') + size + 'px ' + zhFont;
+    const w = ctx.measureText(n.zh).width, x = n.sx + n.r + 5, y = n.sy, b = [x - 2, y - size * .65, x + w + 2, y + size * .65];
+    if (boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return;
+    boxes.push(b);
+    ctx.globalAlpha = Math.max(a, p ? .95 : 0);
+    ctx.lineWidth = 4; ctx.strokeStyle = C.bg; ctx.strokeText(n.zh, x, y);
+    ctx.fillStyle = p >= 2 ? C.text : C.muted; ctx.fillText(n.zh, x, y);
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- size ---------- */
+const ro = new ResizeObserver(() => { const r = cv.getBoundingClientRect(); cw = r.width; ch = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); const pn = $('panel'); if (!pn.hidden) { pw = pn.offsetWidth; ph = pn.offsetHeight; } redraw(); });
+ro.observe(cv);
+
+/* ---------- camera moves ---------- */
+function home() { Object.assign(goal, { s:1, cx:0, cy:0 }); redraw(); }
+// On the globe, turn the node to face the viewer by the shorter way round.
+function centreOn(n, minS) {
+  if (dim === 2) { goal.cx = n.p2[0]; goal.cy = n.p2[1]; if (minS) goal.s = Math.max(goal.s, minS); }
+  else {
+    const [x, y, z] = n.p3, Y = Math.atan2(x, z), P = Math.atan2(y, Math.hypot(x, z)), tw = Math.PI * 2;
+    goal.yaw = Y + tw * Math.round((cam.yaw - Y) / tw); goal.pitch = P; spin = tilt = 0;
+    if (minS) goal.s = Math.max(goal.s, minS);
+  }
+  redraw();
+}
+function zoomBy(k, px, py) {
+  const ns = Math.min(dim === 3 ? 5 : 14, Math.max(.6, goal.s * k));
+  if (dim === 2 && px != null) {
+    const base = Math.min(cw, ch) * .47, [mx, my] = mid();
+    const wx = goal.cx + (px - mx) / (base * goal.s), wy = goal.cy + (py - my) / (base * goal.s);
+    goal.cx = wx - (px - mx) / (base * ns); goal.cy = wy - (py - my) / (base * ns);
+  }
+  goal.s = ns; cam.s = ns; if (dim === 2) { cam.cx = goal.cx; cam.cy = goal.cy; }
+  redraw();
+}
+
+/* ---------- pointer: drag pans (2D) or turns (3D), pinch and wheel zoom, tap selects ---------- */
+const pts = new Map(); let drag = null, pinch = null;
+function pick(x, y) {
+  let best = null, bd = Infinity;
+  NODES.forEach((n) => {
+    if (n.off || n.r == null) return;
+    const d = Math.hypot(n.sx - x, n.sy - y) - n.r;
+    const tol = dim === 3 ? 10 : 12;
+    if (d < tol && (d < bd - 2 || (Math.abs(d - bd) <= 2 && (n.dp || 1) > ((best && best.dp) || 1)))) { bd = d; best = n; }
+  });
+  return best;
+}
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); lastMove = performance.now();
+  spin = tilt = 0;
+  if (pts.size === 1) drag = { x:e.offsetX, y:e.offsetY, x0:e.offsetX, y0:e.offsetY, moved:false };
+  else if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d:Math.hypot(a[0] - b[0], a[1] - b[1]), s:goal.s }; drag = null; }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) {
+    if (e.pointerType === 'mouse') { const n = pick(e.offsetX, e.offsetY); if (n !== hover) { hover = n; cv.style.cursor = n ? 'pointer' : ''; redraw(); } }
+    return;
+  }
+  pts.set(e.pointerId, [e.offsetX, e.offsetY]); lastMove = performance.now();
+  if (pinch && pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    zoomBy((pinch.s * d / pinch.d) / goal.s, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return;
+  }
+  if (!drag) return;
+  const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
+  if (Math.hypot(e.offsetX - drag.x0, e.offsetY - drag.y0) > 6) { drag.moved = true; cv.classList.add('drag'); }
+  drag.x = e.offsetX; drag.y = e.offsetY;
+  if (!drag.moved) return;
+  if (dim === 2) { const base = Math.min(cw, ch) * .47 * cam.s; goal.cx -= dx / base; goal.cy -= dy / base; cam.cx = goal.cx; cam.cy = goal.cy; }
+  else { const k = .005 / Math.max(.6, cam.s); goal.yaw += dx * k; goal.pitch = Math.max(-1.4, Math.min(1.4, goal.pitch + dy * k)); cam.yaw = goal.yaw; cam.pitch = goal.pitch; spin = dx * k * .6; tilt = dy * k * .4; }
+  redraw();
+});
+function up(e) {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId); cv.classList.remove('drag');
+  if (pinch) { if (pts.size < 2) pinch = null; drag = null; return; }
+  if (drag && !drag.moved && e.type === 'pointerup') { const n = pick(e.offsetX, e.offsetY); select(n, false); }
+  drag = null; lastMove = performance.now(); redraw();
+}
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { if (hover) { hover = null; redraw(); } });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); lastMove = performance.now(); zoomBy(Math.exp(-e.deltaY * .0015), e.offsetX, e.offsetY); }, { passive:false });
+cv.addEventListener('keydown', (e) => {
+  const k = e.key, step = .25;
+  if (k === '+' || k === '=') zoomBy(1.3);
+  else if (k === '-') zoomBy(1 / 1.3);
+  else if (k === '0') home();
+  else if (k === 'Escape') select(null);
+  else if (k.startsWith('Arrow')) {
+    const dx = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, dy = k === 'ArrowUp' ? -1 : k === 'ArrowDown' ? 1 : 0;
+    if (dim === 2) { goal.cx += dx * step / goal.s; goal.cy += dy * step / goal.s; } else { goal.yaw += dx * .2; goal.pitch = Math.max(-1.45, Math.min(1.45, goal.pitch + dy * .2)); }
+    lastMove = performance.now(); redraw();
+  } else return;
+  e.preventDefault();
+});
+$('zin').onclick = () => zoomBy(1.4);
+$('zout').onclick = () => zoomBy(1 / 1.4);
+$('home').onclick = () => { select(null); home(); };
+
+/* ---------- panel ---------- */
+const chip = (w, cur) => '<button class="chip' + (w === cur ? ' cur' : '') + '" data-w="' + w.i + '"><i class="dot ' + status(w) + '"></i><span lang="zh-CN">' + esc(w.zh) + '</span><small>' + esc(w.py) + '</small></button>';
+const hintLine = (c) => { const h = D.hints[c]; return h ? '<p class="hintp"><i>' + esc(h[0]) + '.</i> ' + esc(h[1]) + '</p>' : ''; };
+function progBar(ws, k2) {
+  const n = ws.length, kn = ws.filter((w) => (k2 ? status(w, 'read') === 'known' && status(w, 'listen') === 'known' : status(w) === 'known')).length;
+  const le = k2 ? 0 : ws.filter((w) => status(w) === 'learning').length;
+  return '<div class="prog" aria-hidden="true"><i style="width:' + (kn / n * 100) + '%;background:var(--known)"></i><i style="width:' + (le / n * 100) + '%;background:var(--learn)"></i></div>' +
+    '<p class="meta" style="margin-top:0">' + kn + ' of ' + n + ' known' + (k2 ? ' in reading and listening' : ' in ' + SKILL_NAME[skill].toLowerCase()) + (le ? ' · ' + le + ' learning' : '') + '</p>';
+}
+const practise = (ws) => '<div class="acts"><button class="btn main" data-copy="' + esc(ws.map((w) => w.zh).join(' ')) + '">Copy these ' + ws.length + ' words</button></div><p class="note">In the app this button would open them as a deck to practise.</p>';
+function wordPanel(w) {
+  const s = status(w);
+  let h = '<div class="big" lang="zh-CN">' + esc(w.zh) + '</div><div class="py">' + esc(w.py) + '</div><p class="en">' + esc(w.en) + '</p><p class="hu" lang="hu">' + esc(w.hu) + '</p>' +
+    '<p class="meta">' + LV[w.lv] + ' · ' + esc(TOP[w.tp].en) + ' · <span class="pill ' + s + '">' + (s === 'new' ? 'New' : s === 'known' ? 'Known' : 'Learning') + '</span> in ' + SKILL_NAME[skill].toLowerCase() + '</p>';
+  const fam = [];
+  [...new Set(w.zh)].forEach((c) => {
+    const hb = hubOf[c];
+    if (hb) {
+      const others = hb.words.filter((x) => x !== w);
+      fam.push(...others);
+      h += '<h3><button class="sealb' + (complete(hb) ? ' done' : '') + '" data-hub="' + esc(c) + '" lang="zh-CN" aria-label="Character ' + esc(c) + '">' + esc(c) + '</button>also in ' + others.length + (others.length === 1 ? ' word' : ' words') + '</h3>' + hintLine(c) +
+        '<div class="chips">' + others.map((x) => chip(x)).join('') + '</div>';
+    } else {
+      h += '<h3><span class="sealb lone" lang="zh-CN">' + esc(c) + '</span>only in this word</h3>' + hintLine(c);
+    }
+  });
+  const uniq = [...new Set([w].concat(fam))];
+  if (uniq.length > 1) h += practise(uniq);
+  return h;
+}
+function hubPanel(hb) {
+  let h = '<h3 style="margin-top:0"><span class="sealb' + (complete(hb) ? ' done' : '') + '" style="width:64px;height:64px;font-size:40px;line-height:64px;text-align:center" lang="zh-CN">' + esc(hb.ch) + '</span><span>' +
+    (hb.w >= 0 ? 'Also a word: <b lang="zh-CN">' + esc(W[hb.w].zh) + '</b> ' + esc(W[hb.w].py) + ', ' + esc(W[hb.w].en) : 'A character in ' + hb.words.length + ' words') + '</span></h3>';
+  h += hintLine(hb.ch) + progBar(hb.words) + '<div class="chips">' + hb.words.map((x) => chip(x)).join('') + '</div>';
+  if (complete(hb)) h += '<p class="note" style="color:var(--known)">Every word with ' + esc(hb.ch) + ' is known: the seal has its green ring.</p>';
+  return h + practise(hb.words);
+}
+function lensPanel() {
+  const [k, v] = lens.split(':'), n = +v, ws = lensWords();
+  let h;
+  if (k === 't') h = '<div class="big" lang="zh-CN">' + esc(TOP[n].zh) + '</div><p class="en">' + esc(TOP[n].en) + '</p><p class="hu" lang="hu">' + esc(TOP[n].hu) + '</p>' + progBar(ws);
+  else if (k === 'l') h = '<p class="meta" style="margin-top:0">Ladder step ' + (n + 1) + ' of ' + LAD.length + '</p><div class="big" lang="zh-CN" style="font-size:38px">' + esc(LAD[n][0]) + '</div><div class="py">' + esc(LAD[n][1]) + '</div><p class="en">' + esc(LAD[n][2]) + '</p><p class="hu" lang="hu">' + esc(LAD[n][3]) + '</p>' + progBar(ws, true) + '<p class="note">The dashed line runs through the step’s words in order. It is reached when every one is known in reading and listening.</p>';
+  else if (k === 's') h = '<p class="meta" style="margin-top:0">Story, episode ' + (n + 1) + '</p><div class="big" lang="zh-CN" style="font-size:38px">' + esc(STORY[n][0]) + '</div><p class="en">' + esc(STORY[n][1]) + '</p><p class="hu" lang="hu">' + esc(STORY[n][2]) + '</p>' + progBar(ws) + '<p class="note">The words this episode uses, lit on the map.</p>';
+  else h = '<p class="meta" style="margin-top:0">The story so far</p><div class="big" lang="zh-CN" style="font-size:38px">故事</div><p class="en">' + prog.story + ' of ' + STORY.length + ' episodes open, ' + ws.length + ' different words</p>' + progBar(ws);
+  return h + '<div class="chips" style="margin-top:10px">' + ws.map((x) => chip(x)).join('') + '</div>' + practise(ws);
+}
+function renderPanel() {
+  const p = $('panel');
+  if (!sel && !lens) { p.hidden = true; pw = ph = 0; return; }
+  p.hidden = false;
+  p.innerHTML = '<button class="x" id="px" aria-label="Close">✕</button>' + (sel ? (sel.kind === 'c' ? hubPanel(sel.hub) : wordPanel(sel)) : lensPanel());
+  p.scrollTop = 0; pw = p.offsetWidth; ph = p.offsetHeight;
+}
+$('panel').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'px') { if (sel) select(null); else setLens(''); return; }
+  if (b.dataset.w) select(W[+b.dataset.w], true);
+  else if (b.dataset.hub) select(hubOf[b.dataset.hub].node, true);
+  else if (b.dataset.copy != null) {
+    const t = b.dataset.copy, done = () => { b.textContent = 'Copied'; setTimeout(() => renderPanel(), 1400); };
+    try { navigator.clipboard.writeText(t).then(done, () => { b.textContent = 'Copy blocked here'; }); } catch (er) { b.textContent = 'Copy blocked here'; }
+  }
+});
+function select(n, centre) {
+  sel = n;
+  if (n && (centre || dim === 3)) centreOn(n, centre ? (dim === 2 ? 2.2 : 1.15) : 0); // the globe always turns to what you tap
+  renderPanel(); redraw();
+}
+
+/* ---------- header and controls ---------- */
+function renderStats() {
+  const ws = W.filter((w) => !level || w.lv === level);
+  const kn = ws.filter((w) => status(w) === 'known').length, le = ws.filter((w) => status(w) === 'learning').length;
+  const hubs = HUB.filter((h) => !level || h.words.some((w) => w.lv === level)), done = hubs.filter(complete).length;
+  $('stats').innerHTML = '<span><i class="dot known"></i><b>' + kn + '</b> known</span><span><i class="dot learning"></i><b>' + le + '</b> learning</span><span><i class="dot"></i><b>' + (ws.length - kn - le) + '</b> new</span>' +
+    '<span><i class="dot seal"></i><b>' + done + '</b> of ' + hubs.length + ' characters complete</span>' +
+    '<span class="src">' + (prog.sample ? 'Sample progress' : 'Your progress') + ' · <button id="loadBtn">' + (prog.sample ? 'Load yours' : 'Change') + '</button></span>';
+  $('loadBtn').onclick = () => { $('err').textContent = ''; $('code').value = ''; $('load').showModal(); };
+  $('find').textContent = linked.size + ' of ' + W.length + ' words share a character with another word. ' + HUB.length + ' shared characters hold the map together.';
+}
+function renderLens() {
+  const o = (v, t, dis) => '<option value="' + v + '"' + (dis ? ' disabled' : '') + (lens === v ? ' selected' : '') + '>' + esc(t) + '</option>';
+  $('lens').innerHTML = o('', 'Trace: nothing') +
+    '<optgroup label="Topics">' + TOP.map((t, i) => o('t:' + i, t.zh + ' ' + t.en)).join('') + '</optgroup>' +
+    '<optgroup label="Ladder steps">' + LAD.map((l, i) => o('l:' + i, (i + 1) + '. ' + l[2])).join('') + '</optgroup>' +
+    '<optgroup label="Story">' + o('so', 'The story so far') + STORY.map((s, i) => o('s:' + i, (i + 1) + '. ' + s[1] + (i >= prog.story ? ' (not open yet)' : ''), i >= prog.story)).join('') + '</optgroup>';
+}
+// On the globe, a trace turns its words' middle to face the viewer.
+function faceLens() {
+  const ws = lensWords(); if (!ws || !ws.length || dim !== 3) return;
+  const c = [0, 1, 2].map((d) => ws.reduce((s, w) => s + w.p3[d], 0));
+  if (Math.hypot(...c) > .01) centreOn({ p3:c });
+}
+function setLens(v) { lens = v; sel = null; $('lens').value = v; renderPanel(); home(); faceLens(); }
+$('lens').onchange = (e) => setLens(e.target.value);
+$('skill').onchange = (e) => { skill = e.target.value; renderStats(); renderPanel(); redraw(); };
+$('lv').onchange = (e) => { level = +e.target.value; renderStats(); redraw(); };
+function setDim(d) {
+  dim = d; [...$('dim').children].forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.dim === d)));
+  Object.assign(cam, { s:1, cx:0, cy:0 }); Object.assign(goal, { s:1, cx:0, cy:0 }); spin = tilt = 0;
+  if (sel) centreOn(sel, d === 2 ? 2.2 : 1.15); else if (lens) faceLens();
+  $('hint').textContent = d === 3 ? 'Drag or flick to turn the globe · scroll to zoom · click a seal' : 'Drag to move · scroll to zoom · click a seal';
+  redraw();
+}
+function fitDim() { $('dim').hidden = !wide.matches; setDim(wide.matches ? 3 : 2); }
+wide.addEventListener('change', fitDim);
+$('dim').onclick = (e) => { const b = e.target.closest('button'); if (b) setDim(+b.dataset.dim); };
+
+/* ---------- search ---------- */
+const plain = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ü/g, 'v').replace(/[^a-z]/gi, '').toLowerCase();
+W.forEach((w) => { w.pk = plain(w.py); w.enl = w.en.toLowerCase(); });
+let hits = [], hitOn = 0;
+function find(q) {
+  q = q.trim(); if (!q) return [];
+  const out = [];
+  if (/[㐀-鿿]/.test(q)) {
+    if (hubOf[q] && hubOf[q].w < 0) out.push(hubOf[q].node);
+    W.filter((w) => w.zh === q).forEach((w) => out.push(w));
+    W.filter((w) => w.zh !== q && w.zh.includes(q)).forEach((w) => out.push(w));
+  } else {
+    const p = plain(q), l = q.toLowerCase(), re = new RegExp('\\b' + l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    W.filter((w) => p && w.pk === p).forEach((w) => out.push(w));
+    W.filter((w) => p && w.pk !== p && w.pk.startsWith(p)).forEach((w) => out.push(w));
+    W.filter((w) => re.test(w.enl)).forEach((w) => { if (!out.includes(w)) out.push(w); });
+  }
+  return out.slice(0, 8);
+}
+function showHits() {
+  const r = $('res');
+  if (!hits.length) { r.hidden = true; $('q').setAttribute('aria-expanded', 'false'); return; }
+  r.innerHTML = hits.map((n, k) => '<li><button role="option" data-k="' + k + '" class="' + (k === hitOn ? 'on' : '') + '"><span lang="zh-CN" style="font-size:18px">' + esc(n.kind === 'c' ? n.hub.ch : n.zh) + '</span><small>' + (n.kind === 'c' ? 'character in ' + n.hub.words.length + ' words' : esc(n.py + ' · ' + n.en)) + '</small></button></li>').join('');
+  r.hidden = false; $('q').setAttribute('aria-expanded', 'true');
+}
+$('q').addEventListener('input', (e) => { hits = find(e.target.value); hitOn = 0; showHits(); });
+$('q').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (hits.length) { hitOn = (hitOn + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; showHits(); } e.preventDefault(); }
+  else if (e.key === 'Enter' && hits.length) { choose(hits[hitOn]); e.preventDefault(); }
+  else if (e.key === 'Escape') { hits = []; showHits(); }
+});
+$('res').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choose(hits[+b.dataset.k]); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.search')) { hits = []; showHits(); } });
+function choose(n) { hits = []; showHits(); $('q').blur(); if (lens) { lens = ''; $('lens').value = ''; } select(n, true); }
+
+/* ---------- load progress ---------- */
+function useProgress(r) {
+  prog = r; renderStats(); renderLens(); renderPanel(); redraw(); $('load').close();
+  try { if (r.sample) localStorage.removeItem(KEY); } catch (e) {}
+}
+$('useCode').onclick = () => {
+  const text = $('code').value, r = readProgress(text);
+  if (r.error) { $('err').textContent = r.error; return; }
+  try { localStorage.setItem(KEY, text.trim()); } catch (e) {}
+  useProgress(r);
+};
+$('file').onchange = (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { $('code').value = t; $('useCode').click(); }); e.target.value = ''; };
+$('useSample').onclick = () => useProgress(sampleProgress());
+$('cancel').onclick = () => $('load').close();
+
+/* ---------- start: the map opens on 电, a character with a big family ---------- */
+renderStats(); renderLens(); fitDim();
+const start = hubOf['电'];
+if (dim === 3 && !reduced) { cam.s = .55; cam.yaw = -2.2; cam.pitch = .6; }
+if (start) select(start.node, true);
+}
+</script>
+</body>
+</html>
