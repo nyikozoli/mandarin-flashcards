@@ -288,10 +288,11 @@ const hubR = (h) => Math.min(28, Math.max(5, (5.5 + 1.9 * Math.sqrt(h.words.leng
 let queued = false;
 function redraw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 // Redraw only while something moves: the camera easing to its goal, a flick, the idle drift (4 to 30 seconds after
-// the last touch, then the globe settles), or the pulses for a few seconds after a pick. When still, nothing runs.
+// the last touch, then the globe settles; never while something is picked or traced), or the pulses for a few seconds
+// after a pick. When still, nothing runs.
 const DRIFT_FROM = 4000, DRIFT_TO = 30000, PULSE_FOR = 6000;
 let pulseUntil = 0, wake = 0;
-const drifting = () => dim === 3 && !reduced && !sel && !drag && now - lastMove > DRIFT_FROM && now - lastMove < DRIFT_TO;
+const drifting = () => dim === 3 && !reduced && !sel && !lens && !drag && now - lastMove > DRIFT_FROM && now - lastMove < DRIFT_TO;
 function frame(ts) {
   queued = false; now = ts || performance.now();
   let moving = false;
@@ -312,7 +313,7 @@ function frame(ts) {
 // When everything is still, wake once for the drift to begin.
 function sleepUntilDrift() {
   clearTimeout(wake);
-  if (dim !== 3 || reduced || sel) return;
+  if (dim !== 3 || reduced || sel || lens) return;
   const wait = lastMove + DRIFT_FROM - performance.now();
   if (wait > 0) wake = setTimeout(redraw, wait + 20);
 }
