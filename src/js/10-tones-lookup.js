@@ -194,6 +194,7 @@
     els.btnWordPopNote.hidden = !wordByZh(w.zh);
     // From the story a word can go straight to its card.
     els.btnWordPopStudy.hidden = !wordByZh(w.zh) || !els.storyView.contains(anchor);
+    els.btnWordPopMap.hidden = !wordByZh(w.zh) || !mapAvailable() || !els.mapView.hidden;
     els.wordPop.hidden = false;
     anchor.setAttribute('aria-expanded', 'true');
     placeWordPop(anchor);

@@ -69,6 +69,9 @@ try { if (localStorage.getItem('mandarin300.theme') === 'sepia') document.docume
       <button type="button" class="icon-btn" id="btnProgress" aria-label="Open your progress overview" title="Progress">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
+      <button type="button" class="icon-btn" id="btnMap" aria-label="Open the character map: words linked by the characters they share" title="Character map" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c-3 3.2-3 14.8 0 18M12 3c3 3.2 3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
       <button type="button" class="icon-btn" id="btnList" aria-label="Open the word list and search all words" title="Word list">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
@@ -416,6 +419,7 @@ try { if (localStorage.getItem('mandarin300.theme') === 'sepia') document.docume
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="listTitle">
     <div class="sheet-head">
       <h2 id="listTitle">All words</h2>
+      <button type="button" class="btn small list-map" id="btnListMap" aria-label="Open the character map" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c-3 3.2-3 14.8 0 18M12 3c3 3.2 3 14.8 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="list-map-txt" data-lbl="inline">Map</span></button>
       <button type="button" class="close-btn" id="btnCloseList" aria-label="Close the word list">✕</button>
     </div>
     <label class="visually-hidden" for="searchInput">Search words</label>
@@ -573,6 +577,41 @@ try { if (localStorage.getItem('mandarin300.theme') === 'sepia') document.docume
       <button type="button" class="close-btn" id="btnCloseStory" aria-label="Close the story">✕</button>
     </div>
     <div class="pv-body story-body" id="storyBody"></div>
+  </div>
+</div>
+
+<div id="mapView" class="overlay" hidden>
+  <div class="sheet map-sheet" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <div class="sheet-head">
+      <h2 id="mapTitle" data-lbl="inline">Character map</h2>
+      <div class="map-dim" id="mapDim" role="group" aria-label="Map shape" hidden><button type="button" data-dim="3" aria-pressed="true"><span data-lbl="inline">Globe</span></button><button type="button" data-dim="2" aria-pressed="false"><span data-lbl="inline">Flat</span></button></div>
+      <button type="button" class="close-btn" id="btnCloseMap" aria-label="Close the character map">✕</button>
+    </div>
+    <p class="map-stats" id="mapStats"></p>
+    <div class="map-bar">
+      <div class="map-search">
+        <label class="visually-hidden" for="mapSearch">Find a word or a character on the map</label>
+        <input type="search" id="mapSearch" placeholder="Find 电, diàn, phone…" autocomplete="off" spellcheck="false" role="combobox" aria-controls="mapResults" aria-expanded="false" aria-autocomplete="list">
+        <ul class="map-results" id="mapResults" role="listbox" aria-label="Matches" hidden></ul>
+      </div>
+      <label class="visually-hidden" for="mapSkill">Colour the words by their mark in</label>
+      <select id="mapSkill"></select>
+      <label class="visually-hidden" for="mapLevel">Show the words of</label>
+      <select id="mapLevel"></select>
+      <label class="visually-hidden" for="mapTrace">Light up a topic, a ladder step or a story episode</label>
+      <select id="mapTrace"></select>
+    </div>
+    <div class="map-stage" id="mapStage">
+      <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Map of the words, linked by the characters they share. Use the All characters button for the same as a list."></canvas>
+      <div class="map-tools">
+        <button type="button" class="map-tool" id="btnMapZoomIn" aria-label="Zoom in">+</button>
+        <button type="button" class="map-tool" id="btnMapZoomOut" aria-label="Zoom out">−</button>
+        <button type="button" class="map-tool" id="btnMapHome" aria-label="Show the whole map">⌂</button>
+        <button type="button" class="map-tool" id="btnMapList" aria-label="All characters, as a list" title="All characters" lang="zh-CN">字</button>
+      </div>
+      <p class="map-hint" id="mapHint"></p>
+      <aside class="map-panel" id="mapPanel" aria-label="Details" aria-live="polite" hidden></aside>
+    </div>
   </div>
 </div>
 
@@ -770,7 +809,7 @@ try { if (localStorage.getItem('mandarin300.theme') === 'sepia') document.docume
   <p class="ex-line" data-mlang="hu" lang="hu"><span class="tag hu">HU</span><span id="wordPopHu"></span></p>
   <div id="wordPopMore"></div>
   <p id="wordPopNote" class="wp-note" hidden></p>
-  <div class="wp-actions"><button type="button" class="btn small wp-speak" id="btnWordPopSpeak">🔊 Read aloud</button><button type="button" class="btn small" id="btnWordPopStudy" hidden><span data-lbl="inline">Study</span></button><button type="button" class="btn small" id="btnWordPopNote"><span aria-hidden="true">✎ </span><span data-lbl="inline">My note</span></button></div>
+  <div class="wp-actions"><button type="button" class="btn small wp-speak" id="btnWordPopSpeak">🔊 Read aloud</button><button type="button" class="btn small" id="btnWordPopStudy" hidden><span data-lbl="inline">Study</span></button><button type="button" class="btn small" id="btnWordPopMap" hidden><span data-lbl="inline">Map</span></button><button type="button" class="btn small" id="btnWordPopNote"><span aria-hidden="true">✎ </span><span data-lbl="inline">My note</span></button></div>
   <button type="button" class="close-btn wp-close" id="btnWordPopClose" aria-label="Close the word">✕</button>
 </div>
 

@@ -21,7 +21,7 @@
     showSetTab(setTab);
     openOverlay(els.settingsView, els.btnCloseSettings);
   }
-  var OVERLAYS = ['practiceView', 'newsView', 'petView', 'quizView', 'topicView', 'listView', 'progressView', 'settingsView', 'helpView', 'transferView', 'summaryView', 'quickView', 'storyView', 'noteView', 'tourView', 'diagView', 'confirmDialog'];
+  var OVERLAYS = ['practiceView', 'newsView', 'petView', 'quizView', 'topicView', 'listView', 'progressView', 'settingsView', 'helpView', 'transferView', 'summaryView', 'quickView', 'storyView', 'mapView', 'noteView', 'tourView', 'diagView', 'confirmDialog'];
   var overlayStack = [];
   function anyOverlayOpen() {
     return OVERLAYS.some(function (id) { return !els[id].hidden; });

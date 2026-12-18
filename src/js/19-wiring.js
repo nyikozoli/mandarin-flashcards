@@ -414,6 +414,7 @@
     wireQuick();
     wireTrouble();
     wireStory();
+    wireMap();
     on('btnSummaryClose', 'click', function () { closeOverlay(els.summaryView); });
     on('btnSummaryProgress', 'click', function () { closeOverlay(els.summaryView); openProgress(); });
     document.addEventListener('pointerdown', function () { userHasInteracted = true; }, true);

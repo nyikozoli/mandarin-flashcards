@@ -14,7 +14,7 @@
     'All words': ['全部词语', 'quánbù cíyǔ'], 'All sentences': ['全部句子', 'quánbù jùzi'],
     'Cards': ['卡片', 'kǎpiàn'], 'Translations': ['翻译', 'fānyì'], 'Rehearse': ['温习', 'wēnxí'], 'Start': ['开始', 'kāishǐ'], 'Voice': ['语音', 'yǔyīn'], 'Sync across devices': ['同步', 'tóngbù'], 'Sync': ['同步', 'tóngbù'], 'Languages': ['语言', 'yǔyán'], 'Data': ['数据', 'shùjù'], 'Progress and checks': ['进度和自检', 'jìndù hé zìjiǎn'],
     'Just 5 cards': ['只学五张', 'zhǐ xué wǔ zhāng'], 'Keep going': ['继续', 'jìxù'], 'Done for today': ['今天就到这儿', 'jīntiān jiù dào zhèr'],
-    'Trouble words': ['难词', 'náncí'], 'Study': ['学习', 'xuéxí'], 'My note': ['我的笔记', 'wǒ de bǐjì'], 'Add a note': ['加笔记', 'jiā bǐjì'], 'Edit': ['修改', 'xiūgǎi'],
+    'Trouble words': ['难词', 'náncí'], 'Study': ['学习', 'xuéxí'], 'Review': ['复习', 'fùxí'], 'Character map': ['汉字地图', 'hànzì dìtú'], 'Map': ['地图', 'dìtú'], 'Globe': ['球面', 'qiúmiàn'], 'Flat': ['平面', 'píngmiàn'], 'My note': ['我的笔记', 'wǒ de bǐjì'], 'Add a note': ['加笔记', 'jiā bǐjì'], 'Edit': ['修改', 'xiūgǎi'],
     'Save': ['保存', 'bǎocún'], 'Delete': ['删除', 'shānchú'], 'Cancel': ['取消', 'qǔxiāo'],
     'Story': ['故事', 'gùshi'], 'Read': ['读', 'dú'], 'Open': ['打开', 'dǎkāi'], 'Episodes': ['目录', 'mùlù'], 'Previously': ['前情提要', 'qiánqíng tíyào'], 'Play all': ['全部播放', 'quánbù bōfàng'],
     'Pinyin': ['拼音', 'pīnyīn'], 'Previous': ['上一集', 'shàng yì jí'], 'Next episode': ['下一集', 'xià yì jí'], 'To be continued': ['未完待续', 'wèi wán dài xù'],

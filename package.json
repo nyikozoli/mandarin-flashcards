@@ -10,6 +10,7 @@
     "build": "node scripts/build.js",
     "check": "node scripts/check.js",
     "selfcheck": "node scripts/selfcheck.js",
+    "charmap-layout": "node scripts/charmap.js",
     "charmap": "node prototypes/charmap/layout.js && node prototypes/charmap/make.js"
   }
 }

@@ -1570,6 +1570,7 @@
       rehearseTests(add);
       habitTests(add);
       storyTests(add);
+      mapTests(add);
       var railRes = (function () {
         if (!EXTRA.ladder.length) return { ok: els.progressRail.hidden, d: 'no ladder data: the rail stays hidden' };
         renderRail();

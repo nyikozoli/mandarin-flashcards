@@ -39,6 +39,7 @@
 [data-theme="sepia"] .card { box-shadow: 0 10px 28px rgba(92, 70, 30, .14); }
 [data-theme="sepia"] .dialog, [data-theme="sepia"] .sheet, [data-theme="sepia"] .word-pop { box-shadow: 0 16px 44px rgba(92, 70, 30, .22); }
 [data-theme="sepia"] .suggest-pop { box-shadow: 0 12px 30px rgba(92, 70, 30, .22); }
+[data-theme="sepia"] .map-panel, [data-theme="sepia"] .map-results { box-shadow: 0 12px 30px rgba(92, 70, 30, .22); }
 [data-theme="sepia"] .overlay { background: rgba(58, 46, 26, .42); }
 [data-theme="sepia"] .seal-stamp-mark { box-shadow: inset 0 0 0 6px var(--cinnabar), inset 0 0 0 9px rgba(253, 246, 227, .6), 0 18px 40px rgba(92, 70, 30, .3); }
 [data-theme="sepia"] .act.know { box-shadow: 0 6px 16px rgba(35, 130, 79, .22); }

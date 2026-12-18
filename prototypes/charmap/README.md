@@ -1,9 +1,9 @@
 # Character map (prototype)
 
-A map of the 660 words linked through the characters they share, coloured by progress. Not part of the app: it lives here to be tried and discussed before anything moves into `src/`. A published copy is at https://claude.ai/artifact/9X6xjnF9KH4LkkB8xeVPG9.
+A map of the 660 words linked through the characters they share, coloured by progress. The app has its own version now (`src/js/12f-charmap.js`, see the main README); this page stays as a place to try ideas, and reads the same positions (`data/charmap.json`, from `npm run charmap-layout`). A copy is at https://claude.ai/artifact/9X6xjnF9KH4LkkB8xeVPG9.
 
 ```
-npm run charmap        # writes dist/charmap/data.json and dist/charmap/index.html (about 30 s)
+npm run charmap        # writes dist/charmap/data.json and dist/charmap/index.html (a few seconds)
 ```
 
 Open `dist/charmap/index.html` directly or through the dist preview server.
@@ -12,7 +12,7 @@ Open `dist/charmap/index.html` directly or through the dist preview server.
 
 | File | What |
 |---|---|
-| `layout.js` | Reads `data/` through `scripts/cards.js` and works out the map: hubs (characters in two or more headwords; a one-character headword is its own hub), topics, ladder steps (`data/ladder.json` plus the travel pack's), the words each story episode uses (longest match, like `segment()`), the character hints, and two layouts done once here: `p2` (flat force layout, topics anchored on a ring) and `p3` (on the unit sphere, topics anchored on a Fibonacci spiral). Topics are placed so that neighbours share the most characters. |
+| `layout.js` | Reads `data/` through `scripts/cards.js` and works out the map: hubs (characters in two or more headwords; a one-character headword is its own hub), topics, ladder steps (`data/ladder.json` plus the travel pack's), the words each story episode uses (longest match, like `segment()`), the character hints, and the positions `p2` and `p3`, read from `data/charmap.json` (made by `scripts/charmap.js`, shared with the app). |
 | `make.js` | Puts `data.json` into `template.html`. |
 | `template.html` | The page: canvas drawing, panel, search, traces, progress import. No libraries. |
 
@@ -25,7 +25,7 @@ Open `dist/charmap/index.html` directly or through the dist preview server.
 
 ## Known limits
 
-- "Copy these words" stands in for opening a deck: the page cannot reach the app.
+- "Copy these words" stands in for opening a deck: the page cannot reach the app (the app's own map opens a deck).
 - The globe redraws only while something moves: the camera easing, a flick, the idle drift (from 4 to 30 seconds after the last touch, then it settles; never while something is picked or traced), or the pulses for 6 seconds after a pick or trace. When still it draws nothing; reduced motion turns the drift, twinkle and pulses off.
-- The canvas has no text alternative of its own; search and the panel lists are the accessible way through. An app version needs a list view.
-- Not covered by the self-check, `verify.js` or CI.
+- The canvas has no text alternative of its own; search and the panel lists are the accessible way through (the app adds a list of all seals).
+- Not covered by the self-check, `verify.js` or CI (the app's map is).

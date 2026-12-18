@@ -99,6 +99,26 @@ if (STORIES) {
   const problems = require('./check-stories.js').check(STORIES_PATH);
   if (problems.length) throw new Error('Story: ' + problems.length + ' problem(s), e.g. ' + problems[0] + ' (run node scripts/check-stories.js)');
 }
+//   data/charmap.json  where each word, each shared character and each topic name sits on the character map, flat and
+//   on the globe (made by scripts/charmap.js: npm run charmap-layout). A word list change needs a new layout: the build
+//   stops when a word or a shared character has no position. Only the entries the app uses go into the page.
+const CHARMAP_FILE = optJson(dataPath('charmap.json'));
+let CHARMAP = null;
+if (CHARMAP_FILE) {
+  const ok = (p) => Array.isArray(p) && p.length === 5 && p.every((v) => typeof v === 'number' && isFinite(v));
+  const heads = new Set(cards.map((c) => c.zh)), count = {};
+  cards.forEach((c) => new Set(Array.from(c.zh)).forEach((ch) => { count[ch] = (count[ch] || 0) + 1; }));
+  const shared = Object.keys(count).filter((ch) => count[ch] >= 2 && !heads.has(ch));
+  const missing = cards.filter((c) => !ok(CHARMAP_FILE.words[c.zh])).map((c) => c.zh)
+    .concat(shared.filter((ch) => !ok(CHARMAP_FILE.chars[ch])))
+    .concat(TOPICS ? TOPICS.topics.filter((t) => !ok(CHARMAP_FILE.topics[t.id])).map((t) => 'topic ' + t.id) : []);
+  if (missing.length) throw new Error('data/charmap.json is out of date, no position for ' + missing.slice(0, 6).join(', ') + (missing.length > 6 ? '…' : '') + ': run npm run charmap-layout');
+  CHARMAP = {
+    words: Object.fromEntries(cards.map((c) => [c.zh, CHARMAP_FILE.words[c.zh]])),
+    chars: Object.fromEntries(shared.sort().map((ch) => [ch, CHARMAP_FILE.chars[ch]])),
+    topics: TOPICS ? Object.fromEntries(TOPICS.topics.map((t) => [t.id, CHARMAP_FILE.topics[t.id]])) : {}
+  };
+}
 //   data/i18n/<code>.json  extra meaning languages: { code, name, words: { headword: meaning }, sentences: { sentence: translation } }
 const I18N = fs.existsSync(dataPath('i18n')) ? fs.readdirSync(dataPath('i18n')).filter((f) => /^[a-z]{2}\.json$/.test(f)).sort()
   .map((f) => JSON.parse(read(dataPath('i18n', f)))) : [];
@@ -132,7 +152,7 @@ const safeJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/>/g,
   .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const json = safeJson(cards);
 const extraJson = safeJson({ chars: FREQ ? FREQ.chars : {}, topics: TOPICS ? TOPICS.topics : [], hints: HINTS ? HINTS.hints : {}, news: CHANGELOG ? CHANGELOG.releases : [], ladder: LADDER ? LADDER.rungs : [], clozeExclude: CLOZE_EXCLUDE ? CLOZE_EXCLUDE.exclude : [], choiceExclude: CHOICE_EXCLUDE ? CHOICE_EXCLUDE.pairs : [],
-  story: STORIES ? { names: STORIES.names || [], extra: STORIES.extra || [], episodes: STORIES.episodes } : null });
+  story: STORIES ? { names: STORIES.names || [], extra: STORIES.extra || [], episodes: STORIES.episodes } : null, charmap: CHARMAP });
 
 // ---------- html ----------
 // The app's source: src/index.html is the page. Its /*__STYLES__*/ and /*__SCRIPTS__*/ lines are replaced by the

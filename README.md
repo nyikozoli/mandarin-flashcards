@@ -50,6 +50,7 @@ The build stops if a check fails.
 | `data/hsk3/*.json` | HSK 3 words. Entry: `[hanzi, pinyin, english, hungarian, sentence, sentencePinyin, sentenceEn, sentenceHu, (…)]` |
 | `data/lists/hsk1.json`, `hsk2.json`, `hsk3.json` | Official HSK 2.0 word lists (from github.com/drkameleon/complete-hsk-vocabulary). They set each card's level. |
 | `data/stories.json` | The story in daily episodes. See [The story](#the-story). |
+| `data/charmap.json` | Positions for the character map, made by `npm run charmap-layout`. See [Character map](#character-map). |
 | `scripts/` | `build.js`, `verify.js`, `check.js` and the individual checks, `fix-hsk3.js`, `validate.py`. |
 | `supabase/` | `config.toml` and `migrations/` for cloud sync. |
 | `.github/workflows/pages.yml` | CI: data checks, build, deploy `dist/site` to GitHub Pages. |
@@ -134,6 +135,12 @@ The saved progress also holds `notes`, your own short note per word (`{ headword
 - **Tap a word:** in example sentences and on sentence cards, every HSK 1–3 word is tappable and shows its pinyin, meaning and level. Sentences are split by longest match against the app's own word list, which covers about 95% of the characters in the sentences.
 - **Multiple choice without pinyin** (Settings, on by default): turn off "Show pinyin in multiple choice" to see only the characters until you answer.
 - **Fading pinyin** (Settings, off by default): in Chinese → meaning, a card whose next review is a week or more away hides its pinyin until you tap it. `docs/prd.txt` asks for pinyin to stay visible, so this is opt-in.
+
+## Character map
+
+The globe button in the header (from 480px wide), Map in the word list and Map in a word's popup open a map of the words linked by the characters they share. A seal is a character that occurs in two or more headwords (a one-character headword that others contain is its own seal); a dot is a word, coloured by its mark in the chosen skill. Wide screens with a mouse get a globe, everything else a flat map. A seal or word opens a panel with its words, the character hint and a Study button (the words not known yet, as a deck); Trace lights up a topic, a ladder step or an opened story episode; 字 lists every seal.
+
+`data/charmap.json` holds the positions: `words` and `chars` (the shared characters that are not headwords) map to `[x2, y2, x3, y3, z3]`, a flat layout and a point on the unit sphere; `topics` to the same for each topic's anchor. `scripts/charmap.js` makes it with a seeded force layout (topics anchored on a ring and on a Fibonacci spiral, ordered so neighbours share the most characters), so the same data gives the same map. Run `npm run charmap-layout` after adding words; the build fails while a word, shared character or topic has no position. The seals and links themselves are worked out in the app from the words.
 
 ## Topics, frequency and hints
 

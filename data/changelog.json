@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "version": "3.10",
+      "date": "2026-12-18",
+      "title": "The character map",
+      "groups": [
+        {
+          "name": "",
+          "items": [
+            "New: the character map (汉字地图). Every word is a dot and every character that two or more words share is a red seal, so you see 电 tie 电脑, 电视, 电影 and 充电 together. Open it from the globe button in the header, the word list (Map), or Map in a word's popup.",
+            "On a computer it is a globe you can drag, flick and zoom; on a phone it is a flat map you move and pinch. Dots are green when known, amber while learning and grey when new, in the skill you pick; a seal gets a green ring once you know every word with it.",
+            "Tap a seal to see all its words, the character's hint and your progress, and Study the words you do not know yet as a deck. Trace lights up a topic, a ladder step (a line through its words in order) or a story episode you have opened.",
+            "The 字 button lists every shared character, so the map works without the picture, with a keyboard or a screen reader."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.9",
       "date": "2026-11-16",
       "title": "Characters (字): a skill of its own",
