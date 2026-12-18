@@ -162,6 +162,28 @@
     add(this.title, shown && opened && fromList, 'Map in the word popup: ' + shown + ', opens on ' + w.zh + ': ' + opened + ', from the word list: ' + fromList);
   } });
 
+  MAP_TESTS.push({ title: 'Character map: the halo turns green with the words known', run: function (add) {
+    var st = mapTestMarks('read');
+    openMap();
+    els.mapSkill.value = 'read'; els.mapSkill.dispatchEvent(new Event('change'));
+    els.mapLevel.value = 'all'; els.mapLevel.dispatchEvent(new Event('change'));
+    var D = buildMapData();
+    D.words.forEach(function (w) { delete st[w.zh]; });
+    mapMarks = marksOf('read').status;
+    var none = mapKnownShare(), h0 = mapHalo(none);
+    D.words.slice(0, Math.floor(D.words.length / 2)).forEach(function (w) { st[w.zh] = 'known'; });
+    mapMarks = marksOf('read').status;
+    var half = mapKnownShare(), hh = mapHalo(half);
+    D.words.forEach(function (w) { st[w.zh] = 'known'; });
+    mapMarks = marksOf('read').status;
+    var all = mapKnownShare(), h1 = mapHalo(all);
+    var ends = none === 0 && all === 1 && h0.inner === mapPal.pinyin && h1.inner === mapPal.known && h1.outer === mapPal.known && h1.a > h0.a;
+    var between = Math.abs(half - 0.5) < 0.01 && hh.inner !== h0.inner && hh.inner !== h1.inner;
+    var drawn = true;
+    try { setMapDim(3); mapFrame(0); setMapDim(2); } catch (e) { drawn = false; }
+    add(this.title, ends && between && drawn, 'known share 0 → ' + h0.inner + ', ' + half.toFixed(2) + ' → ' + hh.inner + ', 1 → ' + h1.inner + ' (the theme\'s known colour ' + mapPal.known + '), drawn: ' + drawn);
+  } });
+
   MAP_TESTS.push({ title: 'Character map: hidden without map data', run: function (add) {
     EXTRA.charmap = null; mapData = null;
     var none = !mapAvailable() && !openMap() && els.mapView.hidden;

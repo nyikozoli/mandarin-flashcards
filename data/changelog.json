@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "3.11",
+      "date": "2026-12-18",
+      "title": "A greener globe as you learn",
+      "groups": [
+        {
+          "name": "",
+          "items": [
+            "The glow around the character map's globe turns from warm gold to green as you learn: it follows the share of words you know in the skill and level the map shows, fully green when you know them all."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.10",
       "date": "2026-12-18",
       "title": "The character map",

@@ -130,6 +130,21 @@
 
   /* ---------- colours: read from the theme's tokens ---------- */
   function mapHex(v, d) { v = String(v || '').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : d; }
+  function mapMix(a, b, t) {
+    var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), out = '#';
+    [16, 8, 0].forEach(function (s) { var v = Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t); out += (v < 16 ? '0' : '') + v.toString(16); });
+    return out;
+  }
+  // The share of the shown words known in the map's skill: the globe's halo turns from warm to green with it.
+  function mapKnownShare() {
+    var n = 0, k = 0;
+    mapData.words.forEach(function (w) { if (!mapInLevel(w)) return; n++; if (mapMarks[w.zh] === 'known') k++; });
+    return n ? k / n : 0;
+  }
+  function mapHalo(share) {
+    var t = Math.max(0, Math.min(1, share)), P = mapPal;
+    return { inner: mapMix(P.pinyin, P.known, t), outer: mapMix(P.seal, P.known, t), a: (P.light ? 0.3 : 0.22) + 0.12 * t, t: t };
+  }
   function mapRgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
   function mapPalette() {
     var cs = window.getComputedStyle(document.documentElement), g = function (k, d) { return mapHex(cs.getPropertyValue(k), d); };
@@ -246,14 +261,14 @@
       });
     }
     ctx.globalAlpha = 1;
-    var halo = ctx.createRadialGradient(mx, my, rs * 0.92, mx, my, rs * 1.32);
-    halo.addColorStop(0, mapRgba(P.pinyin, P.light ? 0.3 : 0.22)); halo.addColorStop(0.35, mapRgba(P.seal, 0.07)); halo.addColorStop(1, mapRgba(P.seal, 0));
+    var H = mapHalo(mapKnownShare()), halo = ctx.createRadialGradient(mx, my, rs * 0.92, mx, my, rs * 1.32);
+    halo.addColorStop(0, mapRgba(H.inner, H.a)); halo.addColorStop(0.35, mapRgba(H.outer, 0.07 + 0.05 * H.t)); halo.addColorStop(1, mapRgba(H.outer, 0));
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, my, rs * 1.32, 0, 7); ctx.fill();
     // the body, lit from the upper left
     var body = ctx.createRadialGradient(mx - rs * 0.35, my - rs * 0.4, rs * 0.1, mx, my, rs);
     body.addColorStop(0, P.light ? P.surface : P.surface3); body.addColorStop(0.7, P.light ? P.surface2 : P.surface2); body.addColorStop(1, P.light ? P.surface3 : P.surface);
     ctx.fillStyle = body; ctx.beginPath(); ctx.arc(mx, my, rs, 0, 7); ctx.fill();
-    ctx.strokeStyle = mapRgba(P.pinyin, 0.35); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(mx, my, rs, 0, 7); ctx.stroke();
+    ctx.strokeStyle = mapRgba(H.inner, 0.35); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(mx, my, rs, 0, 7); ctx.stroke();
     // the dot shell, fainter towards the rim
     var o = {};
     ctx.fillStyle = P.muted;
