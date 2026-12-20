@@ -52,10 +52,58 @@
     els.todayPill.textContent = '';
     els.todayPill.appendChild(el('b', null, today + '/' + state.goal));
     els.todayPill.appendChild(el('span', null, 'today'));
-    els.todayPill.appendChild(el('span', 'streak', '🔥 ' + s));
     els.todayPill.classList.toggle('done', today >= state.goal);
-    els.todayPill.setAttribute('aria-label', today + ' of ' + state.goal + ' cards answered today, ' + s + '-day streak. Open progress.');
+    els.todayPill.setAttribute('aria-label', today + ' of ' + state.goal + ' cards answered today. Open progress.');
+    renderWeekStrip(today, s);
     renderQuick();
+  }
+
+  /* ---------- week strip: the streak and the last 7 days ---------- */
+  // One dot a day, oldest first: goal met, studied, saved by a freeze, missed; today is open until its first answer.
+  // While today is open the streak is the run that ended yesterday, so the count shows as at risk.
+  var WEEK_ZH = '日一二三四五六';
+  var WEEK_SAY = { goal: 'goal met', some: 'studied', ice: 'saved by a streak freeze', miss: 'missed', open: 'not studied yet' };
+  function weekDays() {
+    var out = [], d = new Date();
+    d.setDate(d.getDate() - 6);
+    for (var i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
+      var k = dayKey(d), n = dayAnswers(k), last = i === 6;
+      out.push({ key: k, day: d.getDay(), today: last,
+        kind: n >= state.goal ? 'goal' : n > 0 ? 'some' : last ? 'open' : state.frozen.indexOf(k) !== -1 ? 'ice' : 'miss' });
+    }
+    return out;
+  }
+  function renderWeekStrip(today, s) {
+    var days = weekDays(), risk = !today;
+    els.weekCount.lastChild.textContent = s;
+    els.weekStrip.classList.toggle('risk', risk);
+    els.weekStrip.classList.toggle('done', today >= state.goal);
+    els.weekDays.textContent = '';
+    days.forEach(function (w) {
+      var d = el('span', 'ws-day ' + w.kind + (w.today ? ' today' : ''));
+      d.appendChild(el('i', null, WEEK_ZH.charAt(w.day)));
+      d.appendChild(el('b', null, w.kind === 'ice' ? '❄' : ''));
+      els.weekDays.appendChild(d);
+    });
+    var say = days.map(function (w) {
+      return (w.today ? 'today' : new Date(w.key + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' })) + ' ' + WEEK_SAY[w.kind];
+    });
+    els.weekStrip.setAttribute('aria-label', s + '-day streak' + (risk && s ? ', answer a card today to keep it' : '') +
+      '. Last 7 days: ' + say.join(', ') + '. Open the calendar.');
+    els.weekStrip.title = s ? (risk ? s + '-day streak: answer a card today to keep it' : s + '-day streak') : 'Answer a card today to start a streak';
+    els.weekHint.textContent = risk ? (s ? 'Keep it today' : 'Start today') : today >= state.goal ? 'Goal met' : (state.goal - today) + ' more today';
+  }
+  // In the header from 820px, where the page widens and there is room beside the title (and the sync button);
+  // narrower, a line of its own right under the header.
+  var weekWide = window.matchMedia ? window.matchMedia('(min-width: 820px)') : null;
+  function placeWeekStrip() {
+    var wide = !weekWide || weekWide.matches, s = els.weekStrip, top = document.querySelector('.topbar');
+    if (wide) { var brand = top.querySelector('.brand'); if (s.parentNode !== brand) brand.appendChild(s); }
+    else if (top.nextElementSibling !== s) top.parentNode.insertBefore(s, top.nextElementSibling);
+  }
+  if (weekWide) {
+    if (weekWide.addEventListener) weekWide.addEventListener('change', placeWeekStrip);
+    else if (weekWide.addListener) weekWide.addListener(placeWeekStrip);
   }
 
   var SVGNS = 'http://www.w3.org/2000/svg';

@@ -219,3 +219,53 @@
       ', only words and text are read: ' + clean + ', in the snapshot and the export (format ' + FORMAT + '): ' + inSnap + ', restored: ' + restored +
       ', a save without notes restores empty: ' + older + ', trouble word prompt: ' + why + ', none on sentence cards: ' + noSent + ', word popup shows it: ' + pop + ', and edits it: ' + popEdit);
   } });
+
+  HABIT_TESTS.push({ title: 'Week strip: the streak and the last 7 days', run: function (add) {
+    var keepFrozen = state.frozen.slice(), keepGoal = state.goal, today = dayKey();
+    try {
+      state.goal = 10;
+      for (var i = 0; i < 9; i++) delete state.activity[addDays(-i)];
+      // Six days ago and five days ago the goal was met, four days ago missed, three days ago saved by a freeze,
+      // two days ago a little, yesterday the goal; nothing yet today.
+      state.activity[addDays(-6)] = { k: 10, l: 0 };
+      state.activity[addDays(-5)] = { k: 8, l: 4 };
+      state.activity[addDays(-2)] = { k: 2, l: 1 };
+      state.activity[addDays(-1)] = { k: 10, l: 0 };
+      state.frozen = [addDays(-3)];
+      updateToday();
+      var days = Array.prototype.map.call(els.weekDays.querySelectorAll('.ws-day'), function (d) { return d.className.replace('ws-day ', ''); });
+      var kinds = days.join(',') === 'goal,goal,miss,ice,some,goal,open today';
+      var first = els.weekDays.querySelector('.ws-day i').textContent === WEEK_ZH.charAt(new Date(Date.now() - 6 * 864e5).getDay()) &&
+        els.weekDays.querySelector('.ws-day.today i').textContent === WEEK_ZH.charAt(new Date().getDay()) && !!els.weekDays.querySelector('.ws-day.ice b').textContent;
+      // Today still open: the streak is yesterday's run (yesterday, two days ago, the freeze) and shows as at risk.
+      var risk = els.weekCount.textContent.indexOf('3') !== -1 && els.weekStrip.classList.contains('risk') &&
+        /3-day streak, answer a card today to keep it/.test(els.weekStrip.getAttribute('aria-label')) && /Keep it today/.test(els.weekHint.textContent);
+      state.activity[today] = { k: 1, l: 0 };
+      updateToday();
+      var kept = !els.weekStrip.classList.contains('risk') && els.weekCount.textContent.indexOf('4') !== -1 &&
+        els.weekDays.querySelector('.ws-day.today').classList.contains('some') && /9 more today/.test(els.weekHint.textContent);
+      state.activity[today] = { k: 10, l: 0 };
+      updateToday();
+      var goal = els.weekStrip.classList.contains('done') && els.weekDays.querySelector('.ws-day.today').classList.contains('goal') &&
+        /Goal met/.test(els.weekHint.textContent) && els.todayPill.querySelector('.streak') === null;
+      // In the header beside the title from 820px, clear of the header buttons (the sync button too); narrower, a line of its own under the header.
+      var wide = window.matchMedia('(min-width: 820px)').matches, top = document.querySelector('.topbar');
+      var placed = wide ? els.weekStrip.parentNode === top.querySelector('.brand') : top.nextElementSibling === els.weekStrip;
+      var syncHidden = els.btnSyncTop.hidden;
+      els.btnSyncTop.hidden = false;
+      var r = els.weekStrip.getBoundingClientRect(), acts = top.querySelector('.top-actions').getBoundingClientRect();
+      var clear = !wide || r.right <= acts.left;
+      els.btnSyncTop.hidden = syncHidden;
+      var visible = r.width > 0 && r.height >= 44 && clear && r.right <= window.innerWidth + 0.5 && document.documentElement.scrollWidth <= window.innerWidth;
+      els.weekStrip.click();
+      var cal = !els.progressView.hidden && pvTab === 'calendar' && !els.pvBody.querySelector('[data-pane="calendar"]').hidden;
+      closeOverlay(els.progressView);
+      add('Week strip: the streak and the last 7 days', kinds && first && risk && kept && goal && placed && visible && cal,
+        'dots goal, goal, missed, freeze, studied, goal, today open: ' + kinds + ' (' + days.join(', ') + '), weekdays in Chinese with today last: ' + first +
+        ', streak at risk before today\u2019s first answer: ' + risk + ', kept after it: ' + kept + ', goal met today: ' + goal +
+        ', placed ' + (wide ? 'in the header' : 'under the header') + ': ' + placed + ', visible with a 44px target, clear of the header buttons and no sideways scroll: ' + visible + ', opens the calendar: ' + cal);
+    } finally {
+      state.frozen = keepFrozen; state.goal = keepGoal;
+      updateToday();
+    }
+  } });

@@ -194,6 +194,7 @@
     on('btnCloseSettings', 'click', function () { closeOverlay(els.settingsView); });
     on('btnProgress', 'click', function () { openProgress('progress'); });
     on('todayPill', 'click', function () { openProgress('today'); });
+    on('weekStrip', 'click', function () { openProgress('calendar'); });
     on('btnTopic', 'click', openTopics);
     on('btnNews', 'click', openNews);
     ['En', 'Hu', 'De', 'Es', 'Ro'].forEach(function (K) {
@@ -462,6 +463,7 @@
     applyLabelMode();
     applyTheme();
     wire();
+    placeWeekStrip();
     updateTopicBtn();
     renderCombo();
     if (applyFreezes()) save();

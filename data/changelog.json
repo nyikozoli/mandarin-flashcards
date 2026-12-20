@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "3.12",
+      "date": "2026-12-20",
+      "title": "Your week at a glance",
+      "groups": [
+        {
+          "name": "",
+          "items": [
+            "New: the week strip shows your streak and a dot for each of the last 7 days: green when you met the daily goal, amber when you studied, ❄ when a streak freeze saved the day, an empty ring for a missed day. Today's dot is a dashed ring until your first answer, and the flame turns grey while today still needs one to keep the streak.",
+            "On a wide screen it sits in the header beside the title; on a phone or a small tablet it is a line of its own under the header, with a hint for today. Tap it to open the calendar."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.11",
       "date": "2026-12-18",
       "title": "A greener globe as you learn",
