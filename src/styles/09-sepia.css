@@ -44,6 +44,7 @@
 [data-theme="sepia"] .seal-stamp-mark { box-shadow: inset 0 0 0 6px var(--cinnabar), inset 0 0 0 9px rgba(253, 246, 227, .6), 0 18px 40px rgba(92, 70, 30, .3); }
 [data-theme="sepia"] .act.know { box-shadow: 0 6px 16px rgba(35, 130, 79, .22); }
 [data-theme="sepia"] .xp-float { text-shadow: 0 1px 4px rgba(253, 246, 227, .9); }
+[data-theme="sepia"] .xp-float.with-wait { text-shadow: none; box-shadow: 0 16px 44px rgba(92, 70, 30, .22); }
 [data-theme="sepia"] .actions { background: linear-gradient(180deg, rgba(241, 232, 207, 0) 0%, var(--bg) 26%); }
 
 /* Surfaces and borders that were fixed dark greys */

@@ -86,21 +86,43 @@
     var mo = Math.round(days / 30);
     return 'next in ' + mo + (mo === 1 ? ' month' : ' months');
   }
-  function xpFloatNode(n, kind, wait) {
+  // `zh`, the word just answered, leads the second line, since the next card is already on screen (left out for
+  // a sentence, which would not fit).
+  function xpFloatNode(n, kind, wait, zh) {
     var label = kind === 'known' ? waitLabel(wait) : '';
     var f = el('span', 'xp-float' + (kind === 'known' ? '' : ' miss') + (label ? ' with-wait' : ''), '+' + n + ' XP');
-    if (label) f.appendChild(el('small', 'xp-wait', label));
+    if (label) {
+      var line = el('small', 'xp-wait');
+      if (zh && charLen(zh) <= 6) {
+        var w = el('span', 'xp-word', zh);
+        w.setAttribute('lang', 'zh-CN');
+        line.appendChild(w);
+      }
+      line.appendChild(document.createTextNode(label));
+      f.appendChild(line);
+    }
     return f;
   }
-  // A "+10 XP" that floats up from the button that was pressed, with the card's next review under it (waitLabel).
-  function floatXp(n, kind, wait) {
+  // A "+10 XP" that floats up from the button that was pressed. After a Known answer it is a larger pill with the
+  // word's next review (waitLabel), centred over the answer bar and kept inside the screen.
+  function floatXp(n, kind, wait, zh) {
     if (testing || reduceMotion) return;
     var btn = kind === 'known' ? els.btnKnown : els.btnLearning, r = btn.getBoundingClientRect();
-    var f = xpFloatNode(n, kind, wait), label = f.classList.contains('with-wait');
-    f.style.left = (r.left + r.width / 2) + 'px';
-    f.style.top = (r.top - 6) + 'px';
+    var f = xpFloatNode(n, kind, wait, zh), label = f.classList.contains('with-wait');
+    var x = r.left + r.width / 2, y = r.top - 6;
+    if (label) {
+      var bar = btn.parentNode.getBoundingClientRect();
+      x = bar.left + bar.width / 2;
+      y = bar.top - 4;
+    }
+    f.style.left = x + 'px';
+    f.style.top = y + 'px';
     document.body.appendChild(f);
-    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, label ? 1700 : 950);
+    if (label) {
+      var half = f.offsetWidth / 2, vw = document.documentElement.clientWidth;
+      f.style.left = Math.min(Math.max(x, half + 8), vw - half - 8) + 'px';
+    }
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, label ? 2100 : 950);
     btn.classList.remove('nudge');
     void btn.offsetWidth;
     btn.classList.add('nudge');

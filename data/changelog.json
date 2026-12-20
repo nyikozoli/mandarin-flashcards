@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "3.17",
+      "date": "2026-12-20",
+      "title": "A clearer next review",
+      "groups": [
+        {
+          "name": "",
+          "items": [
+            "The note after “I know it” is bigger, sits on a small card of its own in the middle above the answer buttons, so it stays on screen and readable over the next card, and starts with the word it is about: “你好 next in 3 days”."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.16",
       "date": "2026-12-20",
       "title": "Tones you can see",

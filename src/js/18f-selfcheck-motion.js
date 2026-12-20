@@ -75,11 +75,14 @@
   HABIT_TESTS.push({ title: 'The next review under the XP', run: function (add) {
     var cases = [[0, 'again today'], [1, 'next: tomorrow'], [3, 'next in 3 days'], [14, 'next in 14 days'], [30, 'next in 1 month'], [60, 'next in 2 months'], [120, 'next in 4 months'], [-1, '']];
     var wrong = cases.filter(function (k) { return waitLabel(k[0]) !== k[1]; }).map(function (k) { return k[0] + ' days gave “' + waitLabel(k[0]) + '”'; });
-    var known = xpFloatNode(12, 'known', 7), miss = xpFloatNode(3, 'learning', -1);
-    var nodes = known.classList.contains('with-wait') && known.querySelector('.xp-wait').textContent === 'next in 7 days' && known.firstChild.textContent === '+12 XP' &&
+    var known = xpFloatNode(12, 'known', 7, '你好'), miss = xpFloatNode(3, 'learning', -1, '你好'), long = xpFloatNode(10, 'known', 1, '我们一起去中国学习汉语');
+    // The word just answered leads the line (the next card is already showing); a sentence is left out.
+    var nodes = known.classList.contains('with-wait') && known.querySelector('.xp-wait').textContent === '你好next in 7 days' &&
+      known.querySelector('.xp-word[lang="zh-CN"]').textContent === '你好' && known.firstChild.textContent === '+12 XP' &&
+      !long.querySelector('.xp-word') && long.querySelector('.xp-wait').textContent === 'next: tomorrow' &&
       !miss.classList.contains('with-wait') && !miss.querySelector('.xp-wait') && miss.classList.contains('miss');
     // Every wait a Known answer can give has a label.
     var all = SRS_DAYS.every(function (d) { return !!waitLabel(d); });
     add('The next review under the XP', !wrong.length && nodes && all, wrong.length ? wrong.join('; ') :
-      'Labels for ' + cases.length + ' waits, every box of the schedule has one: ' + all + ', a Known answer shows its next review and a miss does not: ' + nodes);
+      'Labels for ' + cases.length + ' waits, every box of the schedule has one: ' + all + ', a Known answer shows the word and its next review, a sentence only the review, a miss neither: ' + nodes);
   } });

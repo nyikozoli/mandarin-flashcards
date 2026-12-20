@@ -29,7 +29,7 @@
     bumpCombo(kind);
     var earned = kind === 'known' ? 10 + Math.min(5, Math.floor(combo / 5)) : 3;
     gainXp(earned);
-    floatXp(earned, kind, wait);
+    floatXp(earned, kind, wait, c && c.zh);
     renderPet('munch');
     if (c) questEvent(kind, c, prev);
     var key = dayKey();

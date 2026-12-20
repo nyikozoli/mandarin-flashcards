@@ -128,9 +128,10 @@
 .xp-float.miss { color: var(--learn); }
 /* After a Known answer the float also says when the card comes back; it stays a little longer to be read, and rises from
    its bottom edge so both lines stay above the button. */
-.xp-float.with-wait { display: flex; flex-direction: column; align-items: center; animation: xp-up-wait 1.6s ease-out forwards; white-space: nowrap; }
-.xp-wait { font-size: 12.5px; font-weight: 650; color: var(--soft); }
-@keyframes xp-up-wait { from { opacity: 0; transform: translate(-50%, -100%) scale(.8); } 12% { opacity: 1; transform: translate(-50%, calc(-100% - 8px)) scale(1.08); } 22% { transform: translate(-50%, calc(-100% - 12px)) scale(1); } 72% { opacity: 1; transform: translate(-50%, calc(-100% - 22px)); } to { opacity: 0; transform: translate(-50%, calc(-100% - 40px)); } }
+.xp-float.with-wait { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 18px 9px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface2); box-shadow: 0 14px 34px rgba(4, 7, 10, .55); font-size: 20px; line-height: 1.15; text-shadow: none; white-space: nowrap; animation: xp-up-wait 2s ease-out forwards; }
+.xp-wait { font-size: 16px; font-weight: 650; color: var(--text); }
+.xp-word { margin-right: 6px; font-family: var(--zh-font); font-weight: 600; color: var(--known); }
+@keyframes xp-up-wait { from { opacity: 0; transform: translate(-50%, -100%) scale(.85); } 10% { opacity: 1; transform: translate(-50%, calc(-100% - 6px)) scale(1.05); } 18% { transform: translate(-50%, calc(-100% - 8px)) scale(1); } 78% { opacity: 1; transform: translate(-50%, calc(-100% - 16px)); } to { opacity: 0; transform: translate(-50%, calc(-100% - 30px)); } }
 @keyframes xp-up { from { opacity: 0; transform: translate(-50%, 0) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); } to { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
 .combo-tag.pop { animation: combo-pop .35s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes combo-pop { from { transform: scale(1.5); } to { transform: scale(1); } }
