@@ -479,7 +479,7 @@
     initSync();
     if (!state.seenTour) setTimeout(function () { if (!anyOverlayOpen()) openTour(); }, 350);
     else setTimeout(function () { if (!anyOverlayOpen()) maybeShowRecap(); }, 600);
-    window.__mandarinApp = { runSelfCheck: runSelfCheck, state: state, sync: sync, cards: function () { return cards; }, words: function () { return wordCards; }, sentences: function () { return sentCards; } };
+    window.__mandarinApp = { runSelfCheck: runSelfCheck, layoutClashes: layoutClashes, state: state, sync: sync, cards: function () { return cards; }, words: function () { return wordCards; }, sentences: function () { return sentCards; } };
   }
 
   try {

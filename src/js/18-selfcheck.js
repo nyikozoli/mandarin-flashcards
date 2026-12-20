@@ -1,4 +1,30 @@
   /* ---------- self-check ---------- */
+  // Items that share a row must not cover each other or leave the screen: the header (panda, title, week strip,
+  // every button, the sync button shown as when signed in) and the Today row. Returns what clashes, empty when none.
+  // The self-check runs it at the page's width; scripts/selfcheck.js runs it again at several widths.
+  function layoutClashes() {
+    var syncHidden = els.btnSyncTop.hidden, out = [];
+    els.btnSyncTop.hidden = false;
+    var name = function (n) { return n.id ? '#' + n.id : n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : ''); };
+    var shown = function (n) { if (!n) return false; var r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).visibility !== 'hidden'; };
+    var rows = [
+      ['header', [document.querySelector('.brand .pet-top'), document.querySelector('.brand h1'), document.querySelector('.brand .week-strip')]
+        .concat(Array.prototype.slice.call(document.querySelectorAll('.top-actions > *')))],
+      ['Today row', Array.prototype.slice.call(document.querySelectorAll('.today-row > button, .today-row > .legend'))]
+    ];
+    rows.forEach(function (row) {
+      var items = row[1].filter(shown), boxes = items.map(function (n) { return n.getBoundingClientRect(); });
+      boxes.forEach(function (a, i) {
+        if (a.left < -0.5 || a.right > window.innerWidth + 0.5) out.push(row[0] + ': ' + name(items[i]) + ' leaves the screen');
+        for (var j = i + 1; j < boxes.length; j++) {
+          var b = boxes[j], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (w > 0.5 && h > 0.5) out.push(row[0] + ': ' + name(items[i]) + ' covers ' + name(items[j]) + ' by ' + Math.round(w) + 'px');
+        }
+      });
+    });
+    els.btnSyncTop.hidden = syncHidden;
+    return out;
+  }
   function runSelfCheck() {
     var results = [];
     var add = function (name, ok, detail, info) { results.push({ name: name, ok: ok, detail: detail || '', info: !!info }); };
@@ -1432,6 +1458,9 @@
       var grouped = first === els.btnPractice && !!side && side.querySelector('.stats').contains(els.todayPill) && mainCol.contains(els.cardCounter) && mainCol.contains(els.btnUndo);
       placed = placed && grouped;
       var shown = !!side && getComputedStyle(side).display === 'contents' && getComputedStyle(els.app).flexDirection === 'column';
+      var clashes = layoutClashes();
+      add('Layout: nothing in the header or the Today row covers anything else', !clashes.length,
+        (clashes.length ? clashes.join('; ') : 'no overlaps') + ' at ' + window.innerWidth + 'px (scripts/selfcheck.js also tries other widths)');
       add('Layout: grouped controls, one column', placed && shown && document.documentElement.scrollWidth <= window.innerWidth,
         'practice style first, today block with goal and counts, card counter above the card: ' + placed + ', one column at every width: ' + shown +
         ', no sideways scroll: ' + (document.documentElement.scrollWidth <= window.innerWidth));
