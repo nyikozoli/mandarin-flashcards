@@ -3,10 +3,20 @@
   // every button, the sync button shown as when signed in), the Today row and the round bar above the card. Returns what clashes, empty when none.
   // The self-check runs it at the page's width; scripts/selfcheck.js runs it again at several widths.
   // With focus true or false it measures study mode on or off, then puts the page back as it was.
+  // It measures the widest likely content (a 3-digit streak, two freezes, 999+ reviews tomorrow, a long hint, a goal of
+  // 100), and asks the week strip in the header for HEADER_SLACK px of room before the buttons, since other systems'
+  // fonts run wider than the one the check runs with.
+  var HEADER_SLACK = 16;
   function layoutClashes(focus) {
     var syncHidden = els.btnSyncTop.hidden, out = [], focusWas = state.focus;
     if (typeof focus === 'boolean') { state.focus = focus; applyFocus(); }
     els.btnSyncTop.hidden = false;
+    els.weekCount.lastChild.textContent = '365';
+    els.weekIce.hidden = false; els.weekIce.textContent = '🧊2';
+    var nextB = els.weekDays.querySelector('.next b');
+    if (nextB) nextB.textContent = '999+';
+    els.weekHint.textContent = '100 more to keep it';
+    if (state.focus) { els.focusToday.textContent = ''; els.focusToday.appendChild(el('b', null, '100/100')); els.focusToday.appendChild(el('span', 'ft-streak', '🔥365')); }
     var name = function (n) { return n.id ? '#' + n.id : n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : ''); };
     var shown = function (n) { if (!n) return false; var r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).visibility !== 'hidden'; };
     var rows = [
@@ -25,8 +35,14 @@
         }
       });
     });
+    var strip = document.querySelector('.brand .week-strip'), acts = document.querySelector('.top-actions');
+    if (shown(strip) && shown(acts)) {
+      var room = acts.getBoundingClientRect().left - strip.getBoundingClientRect().right;
+      if (room < HEADER_SLACK) out.push('header: only ' + Math.round(room) + 'px between #weekStrip and the buttons (needs ' + HEADER_SLACK + ')');
+    }
     els.btnSyncTop.hidden = syncHidden;
     if (state.focus !== focusWas) { state.focus = focusWas; applyFocus(); }
+    updateToday();
     return out;
   }
   function runSelfCheck() {
