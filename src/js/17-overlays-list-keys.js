@@ -304,6 +304,8 @@
       case 'ArrowLeft': e.preventDefault(); act('learning'); break;
       case ' ': case 'Spacebar': e.preventDefault(); act('skip'); break;
       case 's': case 'S': e.preventDefault(); speakCurrent(); break;
+      case 'f': case 'F': e.preventDefault(); toggleFocus(); break;
+      case 'Escape': case 'Esc': if (state.focus) { e.preventDefault(); setFocus(false); } break;
       case 't': case 'T': {
         var typeBox = els.cardPrompt.hidden ? null : els.cardPrompt.querySelector('.type-input');
         if (typedQ) typeBox = els.typedInput;

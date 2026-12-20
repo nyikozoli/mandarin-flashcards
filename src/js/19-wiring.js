@@ -195,6 +195,7 @@
     on('btnProgress', 'click', function () { openProgress('progress'); });
     on('todayPill', 'click', function () { openProgress('today'); });
     on('weekStrip', 'click', function () { openProgress('calendar'); });
+    on('btnFocus', 'click', toggleFocus);
     on('btnTopic', 'click', openTopics);
     on('btnNews', 'click', openNews);
     ['En', 'Hu', 'De', 'Es', 'Ro'].forEach(function (K) {
@@ -462,6 +463,7 @@
     syncSettingsUI();
     applyLabelMode();
     applyTheme();
+    applyFocus();
     wire();
     placeWeekStrip();
     updateTopicBtn();

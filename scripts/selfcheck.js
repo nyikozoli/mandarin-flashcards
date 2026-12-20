@@ -99,14 +99,17 @@ async function main() {
     const v = out.result.value;
     if (!v.started) throw new Error('The app did not start. ' + v.banner);
 
-    // The header and the Today row at other widths too: phones, the 601px and 820px breakpoints, wide screens.
+    // The header, the Today row and the round bar at other widths too: phones, the 601px and 820px breakpoints, wide screens.
     // A width where items cover each other fails, like the week strip over the header buttons at 601px once did.
     for (const width of [320, 375, 414, 601, 700, 819, 820, 960, 1100, 1440]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await sleep(150);
-      const lay = await send('Runtime.evaluate', { expression: 'window.__mandarinApp.layoutClashes()', returnByValue: true });
-      const clash = (lay.result && lay.result.value) || ['the layout probe did not run'];
-      v.results.push({ name: 'Layout at ' + width + 'px: header and Today row clear', ok: !clash.length, detail: clash.join('; ') });
+      // Once with the controls shown and once in study mode, where today's count joins the round bar.
+      for (const focus of [false, true]) {
+        const lay = await send('Runtime.evaluate', { expression: 'window.__mandarinApp.layoutClashes(' + focus + ')', returnByValue: true });
+        const clash = (lay.result && lay.result.value) || ['the layout probe did not run'];
+        v.results.push({ name: 'Layout at ' + width + 'px' + (focus ? ' in study mode' : '') + ': header, Today row and round bar clear', ok: !clash.length, detail: clash.join('; ') });
+      }
     }
     await send('Emulation.clearDeviceMetricsOverride');
 

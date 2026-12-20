@@ -606,3 +606,20 @@ button.w.w-name { border-bottom: 1px solid var(--pinyin); }
 .ws-day.next b { width: auto; min-width: 12px; border: 0; border-radius: 0; font-size: 11px; font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
 .app > .week-strip .ws-day.next b { width: auto; }
 @media (prefers-reduced-motion: reduce) { .week-strip .ws-fire { animation: none !important; } }
+
+/* Study mode (.study-focus on .app, applyFocus()): everything above the round bar folds away, the error banner stays.
+   The round bar shows today's count and the streak beside the card counter. */
+.app.study-focus > .topbar, .app.study-focus > .week-strip, .app.study-focus .deckbar, .app.study-focus .stats { display: none; }
+.focus-today { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--line); font-size: 13.5px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.focus-today[hidden] { display: none; }
+.focus-today b { color: var(--text); }
+.focus-today .ft-streak { color: var(--learn); font-weight: 700; }
+.focus-today .ft-streak.risk { color: var(--muted); }
+.focus-btn svg { transition: transform .2s; }
+.focus-btn[aria-pressed="true"] { color: var(--learn); }
+.focus-btn[aria-pressed="true"] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .focus-btn svg { transition: none; } }
+/* Room for the study-mode button on phones: the tone key drops its m (ā á ǎ à a, same colours), and in study mode,
+   where today's count joins the bar, it gives way; the card keeps its tone colours. */
+@media (max-width: 480px) { .round-bar .legend-tones .lt-m { display: none; } }
+@media (max-width: 440px) { .app.study-focus .round-bar .legend-tones { display: none; } }

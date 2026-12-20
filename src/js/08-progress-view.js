@@ -58,6 +58,7 @@
     els.todayPill.classList.toggle('done', today >= state.goal);
     els.todayPill.setAttribute('aria-label', today + ' of ' + state.goal + ' cards answered today. Open progress.');
     renderWeekStrip(today, s);
+    renderFocusToday();
     renderQuick();
   }
 

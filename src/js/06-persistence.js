@@ -82,6 +82,7 @@
       petName: state.petName,
       labels: state.labels,
       theme: state.theme,
+      focus: state.focus,
       langs: state.langs,
       rehearse: state.rehearse,
       newsSeen: state.newsSeen,
@@ -228,6 +229,8 @@
     state.petName = saved && typeof saved.petName === 'string' ? saved.petName.trim().slice(0, 16) : '';
     state.labels = saved && LABEL_MODES[saved.labels] ? saved.labels : 'both';
     state.theme = saved && THEMES[saved.theme] ? saved.theme : THEMES[state.theme] ? state.theme : 'ink';
+    // A copy without the field (an import, a sync from another device) keeps this device's choice.
+    if (saved && typeof saved.focus === 'boolean') state.focus = saved.focus;
     state.newsSeen = saved && typeof saved.newsSeen === 'string' ? saved.newsSeen.slice(0, 12) : '';
     var numMap = function (src, keys, max) {
       var out = {};

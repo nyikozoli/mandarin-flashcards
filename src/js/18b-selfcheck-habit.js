@@ -301,3 +301,40 @@
       updateToday();
     }
   } });
+
+  HABIT_TESTS.push({ title: 'Study mode: the controls above the card fold away', run: function (add) {
+    var keepFocus = state.focus;
+    try {
+      state.focus = false; applyFocus();
+      var top = document.querySelector('.topbar'), shownTop = els.card.getBoundingClientRect().top;
+      var off = function (n) { return getComputedStyle(n).display === 'none'; };
+      els.btnFocus.click();
+      var hidden = state.focus && els.app.classList.contains('study-focus') && els.btnFocus.getAttribute('aria-pressed') === 'true' &&
+        off(top) && off(document.querySelector('.deckbar')) && off(document.querySelector('.stats')) && off(els.weekStrip);
+      var raised = els.card.getBoundingClientRect().top < shownTop - 100;
+      // Today's count and the streak stay beside the card counter.
+      var n = dayAnswers(dayKey()), info = !els.focusToday.hidden && !off(els.focusToday) &&
+        els.focusToday.textContent === n + '/' + state.goal + '🔥' + streak() && !off(els.btnFocus) && !off(els.cardCounter);
+      // A problem banner still shows in study mode.
+      var bannerWas = els.errorBanner.hidden;
+      els.errorBanner.hidden = false;
+      var banner = !off(els.errorBanner);
+      els.errorBanner.hidden = bannerWas;
+      var clear = layoutClashes().length === 0;
+      // Device-only: saved here, never exported or synced.
+      var kept = progressSnapshot().focus === true && !('focus' in transferable()) && JSON.parse(exportText()).progress.focus === undefined;
+      var press = function (k) { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); };
+      press('Escape');
+      var esc = !state.focus && !off(top) && !off(document.querySelector('.deckbar')) && els.focusToday.hidden && els.btnFocus.getAttribute('aria-pressed') === 'false';
+      press('f');
+      var keyOn = state.focus && off(top);
+      press('F');
+      var keyOff = !state.focus && !off(top);
+      add('Study mode: the controls above the card fold away', hidden && raised && info && banner && clear && kept && esc && keyOn && keyOff,
+        'header, week strip, deck controls and Today block hidden: ' + hidden + ', the card moves up: ' + raised + ', today\u2019s count and streak by the counter: ' + info +
+        ', a problem banner still shows: ' + banner + ', the round bar has room: ' + clear + ', device-only (not exported or synced): ' + kept +
+        ', Esc brings the controls back: ' + esc + ', F turns it on: ' + keyOn + ' and off: ' + keyOff);
+    } finally {
+      state.focus = keepFocus; applyFocus();
+    }
+  } });

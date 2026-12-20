@@ -1,16 +1,19 @@
   /* ---------- self-check ---------- */
   // Items that share a row must not cover each other or leave the screen: the header (panda, title, week strip,
-  // every button, the sync button shown as when signed in) and the Today row. Returns what clashes, empty when none.
+  // every button, the sync button shown as when signed in), the Today row and the round bar above the card. Returns what clashes, empty when none.
   // The self-check runs it at the page's width; scripts/selfcheck.js runs it again at several widths.
-  function layoutClashes() {
-    var syncHidden = els.btnSyncTop.hidden, out = [];
+  // With focus true or false it measures study mode on or off, then puts the page back as it was.
+  function layoutClashes(focus) {
+    var syncHidden = els.btnSyncTop.hidden, out = [], focusWas = state.focus;
+    if (typeof focus === 'boolean') { state.focus = focus; applyFocus(); }
     els.btnSyncTop.hidden = false;
     var name = function (n) { return n.id ? '#' + n.id : n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : ''); };
     var shown = function (n) { if (!n) return false; var r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(n).visibility !== 'hidden'; };
     var rows = [
       ['header', [document.querySelector('.brand .pet-top'), document.querySelector('.brand h1'), document.querySelector('.brand .week-strip')]
         .concat(Array.prototype.slice.call(document.querySelectorAll('.top-actions > *')))],
-      ['Today row', Array.prototype.slice.call(document.querySelectorAll('.today-row > button, .today-row > .legend'))]
+      ['Today row', Array.prototype.slice.call(document.querySelectorAll('.today-row > button, .today-row > .legend'))],
+      ['round bar', [els.cardCounter, els.focusToday, els.legendTones].concat(Array.prototype.slice.call(document.querySelectorAll('.round-bar .deck-tools > button')))]
     ];
     rows.forEach(function (row) {
       var items = row[1].filter(shown), boxes = items.map(function (n) { return n.getBoundingClientRect(); });
@@ -23,6 +26,7 @@
       });
     });
     els.btnSyncTop.hidden = syncHidden;
+    if (state.focus !== focusWas) { state.focus = focusWas; applyFocus(); }
     return out;
   }
   function runSelfCheck() {
@@ -285,6 +289,9 @@
       activity: JSON.parse(JSON.stringify(state.activity)), milestones: state.milestones.slice(), seenTour: state.seenTour
     };
     var undoSnap = undoStack.slice();
+    // The checks measure and click the controls above the card, so study mode is off while they run.
+    var focusSnap = state.focus;
+    state.focus = false; applyFocus();
     // The story's strip is put away while the checks run (as ✕ does), so the other strips show as they did before it
     // existed; storyTests() sets up its own states.
     var storySnap = JSON.stringify(state.story);
@@ -1459,7 +1466,7 @@
       placed = placed && grouped;
       var shown = !!side && getComputedStyle(side).display === 'contents' && getComputedStyle(els.app).flexDirection === 'column';
       var clashes = layoutClashes();
-      add('Layout: nothing in the header or the Today row covers anything else', !clashes.length,
+      add('Layout: nothing in the header, the Today row or the round bar covers anything else', !clashes.length,
         (clashes.length ? clashes.join('; ') : 'no overlaps') + ' at ' + window.innerWidth + 'px (scripts/selfcheck.js also tries other widths)');
       add('Layout: grouped controls, one column', placed && shown && document.documentElement.scrollWidth <= window.innerWidth,
         'practice style first, today block with goal and counts, card counter above the card: ' + placed + ', one column at every width: ' + shown +
@@ -1730,6 +1737,7 @@
       state.revealed = snap.revealed;
       undoStack = undoSnap;
       syncPracticeSelect();
+      state.focus = focusSnap; applyFocus();
       testing = false;
       render(false);
       save();

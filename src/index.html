@@ -191,6 +191,7 @@ try { if (localStorage.getItem('mandarin300.theme') === 'sepia') document.docume
   <div class="main-col">
   <div class="round-bar" role="group" aria-label="This round">
     <div class="counter" id="cardCounter">Card 0 / 0</div>
+    <span class="focus-today" id="focusToday" hidden></span>
     <div class="deck-tools">
       <button type="button" class="icon-btn small" id="btnShuffle" aria-label="Shuffle the current deck" title="Shuffle">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2.5 0 4 1.5 5.5 5s3 5 5.5 5H21M3 17h3.5c1.4 0 2.5-.5 3.4-1.5M14.1 8.5C15 7.5 16.1 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -198,8 +199,11 @@ try { if (localStorage.getItem('mandarin300.theme') === 'sepia') document.docume
       <button type="button" class="icon-btn small" id="btnUndo" aria-label="Undo the last answer (Z)" title="Undo (Z)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+      <button type="button" class="icon-btn small focus-btn" id="btnFocus" aria-pressed="false" aria-label="Study mode: hide the controls above the card (F)" title="Study mode (F)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M7 15l5-5 5 5M7 20l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
-    <span class="legend-tones" id="legendTones" title="Tone colours: 1st, 2nd, 3rd, 4th and neutral tone"><span class="visually-hidden">Tone colours: </span><span class="t1">mā</span><span class="t2">má</span><span class="t3">mǎ</span><span class="t4">mà</span><span class="t5">ma</span></span>
+    <span class="legend-tones" id="legendTones" title="Tone colours: 1st, 2nd, 3rd, 4th and neutral tone"><span class="visually-hidden">Tone colours: </span><span class="t1"><span class="lt-m">m</span>ā</span><span class="t2"><span class="lt-m">m</span>á</span><span class="t3"><span class="lt-m">m</span>ǎ</span><span class="t4"><span class="lt-m">m</span>à</span><span class="t5"><span class="lt-m">m</span>a</span></span>
   </div>
   <main class="stage" id="stage">
     <article id="card" class="card" role="group" aria-roledescription="flashcard" aria-label="Flashcard">
@@ -718,6 +722,7 @@ try { if (localStorage.getItem('mandarin300.theme') === 'sepia') document.docume
         <h3>Progress and goals</h3>
         <ul>
           <li>The pill in the Today row shows today’s answers against your daily goal.</li>
+          <li>Study mode: the button with the arrows above the card (or F) hides everything above it, so the card starts at the top; today’s count and your streak stay beside the card counter. The same button, F or Esc brings the controls back.</li>
           <li>The week strip (in the header on wide screens, under it on phones) shows your streak 🔥: the days in a row you met your daily goal, or a streak freeze covered. Its dots are the last 7 days: green goal met, amber studied but under the goal, ❄ a freeze, an empty ring missed; today’s ring stays dashed and the flame grey until today’s goal is met. 🧊 shows the streak freezes you have saved, and the last column, 明 (tomorrow), the reviews waiting for you tomorrow if you stop now. Tap it for the calendar.</li>
           <li>The chart button opens your progress: words known per level, the last 14 days, and a map of every word. Tap a square to study that word.</li>
           <li>Its Calendar tab shows a month at a time: the days you studied (bright green when you met your goal, blue for a streak freeze) and how many reviews fall due on each coming day, in all skills. Tap a day, or use the arrow keys, to see its numbers, so you can plan a day off.</li>
