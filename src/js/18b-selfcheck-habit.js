@@ -276,6 +276,10 @@
       STREAK_GOAL_FROM = '9999-12-31';
       state.activity[today] = { k: 0, l: 0 };
       var older = streak() === 3 && longestStreak() >= 3;
+      // One answer keeps the streak then, but the goal is not met: the hint must not say it is.
+      state.activity[today] = { k: 1, l: 0 };
+      updateToday();
+      older = older && /Streak kept/.test(els.weekHint.textContent) && !els.weekStrip.classList.contains('risk');
       STREAK_GOAL_FROM = '0000-00-00';
       updateToday();
       // In the header beside the title from 820px, clear of the header buttons (the sync button too); narrower, a line of its own under the header.
@@ -294,7 +298,7 @@
         'dots goal, goal, missed, freeze, studied, goal, today open: ' + kinds + ' (' + days.join(', ') + '), weekdays in Chinese with today last: ' + first +
         ', saved freezes shown (2, 1, none): ' + (ice2 && ice1) + ', tomorrow shows the reviews left today and due tomorrow: ' + tomorrow +
         ', only goal days count, at risk before today\u2019s goal: ' + risk + ', one answer is not enough: ' + notYet + ', kept once the goal is met: ' + goal +
-        ', a met day stays met when the goal rises: ' + kept + ', the mark is saved and read back: ' + back + ', days before the switch count with one answer: ' + older +
+        ', a met day stays met when the goal rises: ' + kept + ', the mark is saved and read back: ' + back + ', days before the switch count with one answer (hint: streak kept): ' + older +
         ', placed ' + (wide ? 'in the header' : 'under the header') + ': ' + placed + ', visible with a 44px target, clear of the header buttons and no sideways scroll: ' + visible + ', opens the calendar: ' + cal);
     } finally {
       state.frozen = keepFrozen; state.goal = keepGoal; STREAK_GOAL_FROM = keepFrom; state.freezes = keepFreezes;

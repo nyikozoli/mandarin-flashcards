@@ -19,13 +19,69 @@
     return out;
   }
   function isHan(ch) { return /[㐀-鿿]/.test(ch); }
-  function renderPinyin(node, py) {
+  // With `contours`, each syllable also gets its pitch line (contourSvg) and the class `syl`.
+  function renderPinyin(node, py, contours) {
     node.textContent = '';
-    if (!state.toneColors) { node.textContent = py; return; }
-    pinyinTokens(py).forEach(function (t) {
-      if (t.tone) node.appendChild(el('span', 't' + t.tone, t.text));
-      else node.appendChild(document.createTextNode(t.text));
+    node.classList.toggle('contours', !!contours);
+    if (!state.toneColors && !contours) { node.textContent = py; return; }
+    var toks = pinyinTokens(py), si = 0;
+    var shapes = contours ? contourShapes(toks.filter(function (t) { return t.tone; }).map(function (t) { return t.tone; })) : [];
+    toks.forEach(function (t) {
+      if (!t.tone) { node.appendChild(document.createTextNode(t.text)); return; }
+      var s = el('span', (state.toneColors ? 't' + t.tone : '') + (contours ? ' syl' : ''), t.text);
+      if (contours) s.appendChild(contourSvg(shapes[si++]));
+      node.appendChild(s);
     });
+  }
+  /* ---------- tone contours ---------- */
+  // A small pitch line over each syllable of the word card's pinyin, on Chao's five levels (1 low, 5 high), drawn as
+  // the word is said rather than as it is written: a 3rd tone before another 3rd rises like a 2nd (t3s), a 3rd before
+  // any other tone is the low "half third", 21 (t3h), only a last 3rd dips and rises (214), and a neutral tone is a
+  // short mark at a height set by the tone said before it (n1-n5). traceContours() draws them one by one as the voice
+  // starts the word (speakParts).
+  var CONTOUR_Y = [0, 11, 8.5, 6, 3.5, 1];
+  var CONTOUR_PATHS = { t1: 'M3 1H21', t2: 'M3 6L21 1', t3: 'M3 8.5Q9 14.5 21 3.5', t3h: 'M3 8.5L21 11', t4: 'M3 1L21 11' };
+  var NEUTRAL_LEVEL = [3, 2, 3, 4, 1];
+  var CONTOUR_STEP = 300;
+  var contourWord = '', contourTimer = 0;
+  function contourShapes(tones) {
+    var said = 0;
+    return tones.map(function (t, i) {
+      if (t === 5) return 'n' + NEUTRAL_LEVEL[said];
+      if (t !== 3) { said = t; return 't' + t; }
+      var nx = tones[i + 1];
+      said = nx === 3 ? 2 : 3;
+      return nx === 3 ? 't3s' : nx ? 't3h' : 't3';
+    });
+  }
+  function contourSvg(shape) {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+    svg.setAttribute('class', 'contour');
+    svg.setAttribute('viewBox', '0 0 24 12');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('data-shape', shape);
+    p.setAttribute('d', shape.charAt(0) === 'n' ? 'M10 ' + CONTOUR_Y[+shape.charAt(1)] + 'H14' : CONTOUR_PATHS[shape === 't3s' ? 't2' : shape]);
+    p.setAttribute('pathLength', '1');
+    svg.appendChild(p);
+    return svg;
+  }
+  // Draws the card's contours one syllable after another, at the pace of the voice's rate. Returns false when there
+  // is nothing to trace or motion is reduced.
+  function traceContours() {
+    var node = els.cardPinyin, syls = node.querySelectorAll('.syl');
+    if (!syls.length || reduceMotion) return false;
+    var step = Math.round(CONTOUR_STEP / (state.rate || 1));
+    Array.prototype.forEach.call(syls, function (s, i) {
+      s.style.setProperty('--trace-at', i * step + 'ms');
+      s.style.setProperty('--trace-d', step + 'ms');
+    });
+    node.classList.remove('tracing');
+    void node.offsetWidth;
+    node.classList.add('tracing');
+    clearTimeout(contourTimer);
+    contourTimer = setTimeout(function () { node.classList.remove('tracing'); }, syls.length * step + 900);
+    return true;
   }
   // Colours each character with the tone of its syllable; 儿 used as erhua shares the previous syllable.
   // Each character sits in its own 米字格 cell and takes the tone colour of its syllable; 儿 as erhua shares the previous one.

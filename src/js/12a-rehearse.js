@@ -83,7 +83,7 @@
   }
   // Answers the rehearse card on screen: only its language's marks move, and the deck stays where it was.
   function actRehearse(kind, grade) {
-    var r = rehearseCard, c = wordByZh(r.zh), entry = null;
+    var r = rehearseCard, c = wordByZh(r.zh), entry = null, wait = -1;
     rehearseCard = null;
     if (!c) { render(true); return false; }
     withSkill(rehearseSkill(r.code), function () {
@@ -92,12 +92,13 @@
       if (kind === 'known' || kind === 'learning') {
         applySrs(c, kind, grade);
         state.status[c.zh] = markAfter(c, kind);
+        if (kind === 'known') wait = SRS_DAYS[state.srs[c.zh].b];
       }
     });
     undoStack.push(entry);
     if (kind === 'known' || kind === 'learning') {
       if (testing) entry.kind = 'skip';
-      else { answeringRehearse = true; try { recordAnswer(kind, c, entry.prev); } finally { answeringRehearse = false; } }
+      else { answeringRehearse = true; try { recordAnswer(kind, c, entry.prev, wait); } finally { answeringRehearse = false; } }
     }
     stopSpeech();
     state.revealed = state.autoReveal;

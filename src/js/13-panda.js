@@ -77,15 +77,30 @@
     }
     buzz(10);
   }
-  // A "+10 XP" that floats up from the button that was pressed.
-  function floatXp(n, kind) {
+  // When a card comes back after a Known answer: "next in 3 days". Shown under the XP, so you see what the answer did.
+  function waitLabel(days) {
+    if (days == null || days < 0) return '';
+    if (days === 0) return 'again today';
+    if (days === 1) return 'next: tomorrow';
+    if (days < 30) return 'next in ' + days + ' days';
+    var mo = Math.round(days / 30);
+    return 'next in ' + mo + (mo === 1 ? ' month' : ' months');
+  }
+  function xpFloatNode(n, kind, wait) {
+    var label = kind === 'known' ? waitLabel(wait) : '';
+    var f = el('span', 'xp-float' + (kind === 'known' ? '' : ' miss') + (label ? ' with-wait' : ''), '+' + n + ' XP');
+    if (label) f.appendChild(el('small', 'xp-wait', label));
+    return f;
+  }
+  // A "+10 XP" that floats up from the button that was pressed, with the card's next review under it (waitLabel).
+  function floatXp(n, kind, wait) {
     if (testing || reduceMotion) return;
     var btn = kind === 'known' ? els.btnKnown : els.btnLearning, r = btn.getBoundingClientRect();
-    var f = el('span', 'xp-float' + (kind === 'known' ? '' : ' miss'), '+' + n + ' XP');
+    var f = xpFloatNode(n, kind, wait), label = f.classList.contains('with-wait');
     f.style.left = (r.left + r.width / 2) + 'px';
     f.style.top = (r.top - 6) + 'px';
     document.body.appendChild(f);
-    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 950);
+    setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, label ? 1700 : 950);
     btn.classList.remove('nudge');
     void btn.offsetWidth;
     btn.classList.add('nudge');

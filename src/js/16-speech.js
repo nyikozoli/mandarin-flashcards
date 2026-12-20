@@ -213,6 +213,8 @@
       else { u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; }
       lastUtterance = u;
       u.rate = state.rate;
+      // The card's tone contours trace as the voice starts the word.
+      if (idx === 0 && contourWord && text === contourWord) u.onstart = function () { if (token === speakToken) traceContours(); };
       var done = false;
       var advance = function () {
         if (done || token !== speakToken) return;

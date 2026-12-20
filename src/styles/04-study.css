@@ -126,6 +126,11 @@
 @keyframes seal-stamp { 0% { transform: scale(1); } 35% { transform: scale(1.3) rotate(-12deg); } 100% { transform: scale(1); } }
 .xp-float { position: fixed; z-index: 90; pointer-events: none; font-weight: 800; font-size: 15px; color: var(--known); text-shadow: 0 2px 8px rgba(0, 0, 0, .6); animation: xp-up .9s ease-out forwards; }
 .xp-float.miss { color: var(--learn); }
+/* After a Known answer the float also says when the card comes back; it stays a little longer to be read, and rises from
+   its bottom edge so both lines stay above the button. */
+.xp-float.with-wait { display: flex; flex-direction: column; align-items: center; animation: xp-up-wait 1.6s ease-out forwards; white-space: nowrap; }
+.xp-wait { font-size: 12.5px; font-weight: 650; color: var(--soft); }
+@keyframes xp-up-wait { from { opacity: 0; transform: translate(-50%, -100%) scale(.8); } 12% { opacity: 1; transform: translate(-50%, calc(-100% - 8px)) scale(1.08); } 22% { transform: translate(-50%, calc(-100% - 12px)) scale(1); } 72% { opacity: 1; transform: translate(-50%, calc(-100% - 22px)); } to { opacity: 0; transform: translate(-50%, calc(-100% - 40px)); } }
 @keyframes xp-up { from { opacity: 0; transform: translate(-50%, 0) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); } to { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
 .combo-tag.pop { animation: combo-pop .35s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes combo-pop { from { transform: scale(1.5); } to { transform: scale(1); } }

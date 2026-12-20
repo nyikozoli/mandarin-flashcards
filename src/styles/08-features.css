@@ -592,6 +592,13 @@ button.w.w-name { border-bottom: 1px solid var(--pinyin); }
 .ws-day.some b { background: var(--learn); border-color: var(--learn); }
 .ws-day.ice b { border-color: var(--focus); color: var(--focus); }
 .ws-day.open b { border: 1.5px dashed var(--learn); }
+/* Today's dot fills like a pie toward the daily goal (--p, set by renderWeekStrip), and glows once when the goal is met. */
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+.ws-day.today.some b, .ws-day.today.open b { background: conic-gradient(var(--learn) calc(var(--p, 0) * 1%), transparent 0); transition: --p .6s ease-out; }
+.ws-day.today.some b { border-style: solid; border-color: var(--learn); }
+.ws-day.just-met b { animation: goal-glow 1s ease-out; }
+@keyframes goal-glow { 0% { transform: scale(1); box-shadow: 0 0 0 0 var(--known); } 35% { transform: scale(1.55); box-shadow: 0 0 0 4px color-mix(in srgb, var(--known) 35%, transparent); } 100% { transform: scale(1); box-shadow: 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) { .ws-day.today b { transition: none; } .ws-day.just-met b { animation: none; } }
 .ws-hint { display: none; color: var(--muted); font-size: 12.5px; }
 .brand .week-strip { margin-left: 4px; }
 /* From 820px the page is 760-920px wide: the title is just "HSK" (as on the smallest phones) to leave the strip room beside
@@ -637,3 +644,12 @@ button.w.w-name { border-bottom: 1px solid var(--pinyin); }
 @media (max-width: 480px) {
   .app.study-focus .focus-today { flex-direction: column; align-items: flex-start; gap: 0; margin-left: 2px; padding-left: 8px; font-size: 12px; line-height: 1.2; }
 }
+/* Tone contours over the word card's pinyin (renderPinyin with contours): one pitch line per syllable, faint at rest,
+   drawn one after another at full strength while the voice reads the word (traceContours sets --trace-at, --trace-d). */
+.pinyin.contours { margin-top: calc(8px + .72em); }
+.pinyin .syl { position: relative; }
+.pinyin .contour { position: absolute; left: 50%; bottom: calc(100% + .04em); width: min(.95em, 100%); height: .6em; transform: translateX(-50%); overflow: visible; pointer-events: none; }
+.pinyin .contour path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .6; transition: opacity .6s ease; }
+.pinyin.tracing .contour path { opacity: 1; stroke-dasharray: 1 1; animation: contour-trace var(--trace-d, 300ms) ease-out var(--trace-at, 0ms) both; }
+@keyframes contour-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .pinyin.tracing .contour path { animation: none; } }

@@ -129,6 +129,7 @@
     els.optTones.checked = state.toneColors;
     els.optAutoplay.checked = state.autoplay;
     els.optFadePinyin.checked = state.fadePinyin;
+    els.optContours.checked = state.contours;
     ['En', 'Hu', 'De', 'Es', 'Ro'].forEach(function (K) {
       var k = K.toLowerCase(), role = langRole(k), share = els['optShare' + K], out = els['optShare' + K + 'Out'];
       els['optLang' + K].value = role;

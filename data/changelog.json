@@ -1,6 +1,22 @@
 {
   "releases": [
     {
+      "version": "3.16",
+      "date": "2026-12-20",
+      "title": "Tones you can see",
+      "groups": [
+        {
+          "name": "",
+          "items": [
+            "New: tone contours. On word cards a small line over each syllable shows its pitch, as the word is said: 你好 rises, then dips. When the word is read aloud, the lines are drawn one after another with the voice. You can turn them off in Settings → Cards.",
+            "Today's dot in the week strip now fills toward your daily goal as you answer, and glows when you meet it.",
+            "After “I know it”, the XP that floats up also says when the card comes back: tomorrow, in 3 days, in 2 months.",
+            "On a day that counts toward the streak without the goal being met (only possible today, under the earlier one-answer rule), the week strip says “Streak kept” instead of “Goal met”."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.15",
       "date": "2026-12-20",
       "title": "A clean rank seal",

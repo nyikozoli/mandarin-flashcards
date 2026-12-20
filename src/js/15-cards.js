@@ -12,7 +12,7 @@
     if (kind === 'known' || kind === 'learning') {
       applySrs(c, kind, grade);
       state.status[c.zh] = markAfter(c, kind);
-      if (!testing) recordAnswer(kind, c, entry.prev); else entry.kind = 'skip';
+      if (!testing) recordAnswer(kind, c, entry.prev, kind === 'known' ? SRS_DAYS[state.srs[c.zh].b] : -1); else entry.kind = 'skip';
     }
     // In the review deck and the trouble deck a missed word comes back at the end of the session.
     if (kind === 'learning' && (state.mode === 'due' || state.mode === 'trouble') && state.deck.indexOf(i, state.pos + 1) === -1) { state.deck.push(i); entry.requeued = true; }
@@ -162,7 +162,9 @@
     closeWordPop(false);
     renderHanzi(els.cardHanzi, c.zh, c.py, !!c.sentence, c.sentence ? c.lv : 0);
     els.cardHanzi.setAttribute('data-len', String(Math.min(6, charLen(c.zh))));
-    renderPinyin(els.cardPinyin, c.py);
+    var contours = state.contours && !c.sentence;
+    renderPinyin(els.cardPinyin, c.py, contours);
+    contourWord = contours ? c.zh : '';
     els.cardEn.textContent = c.en;
     els.cardHu.textContent = c.hu;
     var on = langsOn(), main = mainLang(c), lead = main !== baseLang() ? main : '';

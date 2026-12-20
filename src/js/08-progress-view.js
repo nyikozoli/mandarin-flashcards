@@ -22,13 +22,14 @@
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function dayAnswers(k) { var a = state.activity[k]; return a ? (a.k || 0) + (a.l || 0) : 0; }
-  function recordAnswer(kind, c, prev) {
+  // `wait`: the days until the card's next review after a Known answer (shown under the XP), -1 otherwise.
+  function recordAnswer(kind, c, prev, wait) {
     if (testing || (kind !== 'known' && kind !== 'learning')) return;
     if (c && state.status[c.zh] === 'known' && state.skill === 'read' && !state.learned[c.zh]) state.learned[c.zh] = dayKey();
     bumpCombo(kind);
     var earned = kind === 'known' ? 10 + Math.min(5, Math.floor(combo / 5)) : 3;
     gainXp(earned);
-    floatXp(earned, kind);
+    floatXp(earned, kind, wait);
     renderPet('munch');
     if (c) questEvent(kind, c, prev);
     var key = dayKey();
@@ -82,16 +83,27 @@
     var by = dueByDay(), a = by[dayKey()], b = by[addDays(1)];
     return (a ? a.n : 0) + (b ? b.n : 0);
   }
+  // Today's dot fills toward the goal (--p, in per cent), moving on from where the last drawing left it, and glows
+  // once (just-met) when the goal is reached.
+  var weekLast = { day: '', p: -1, met: false };
   function renderWeekStrip(today, s) {
     var days = weekDays(), risk = !dayActive(dayKey()), left = Math.max(0, state.goal - today);
+    var key = dayKey(), met = dayMet(key), p = met ? 100 : Math.min(100, Math.round(today / Math.max(1, state.goal) * 100));
+    var from = weekLast.day === key && weekLast.p >= 0 ? weekLast.p : p, justMet = met && weekLast.day === key && !weekLast.met;
+    weekLast = { day: key, p: p, met: met };
     els.weekCount.lastChild.textContent = s;
     els.weekStrip.classList.toggle('risk', risk);
     els.weekStrip.classList.toggle('done', today >= state.goal);
     els.weekDays.textContent = '';
     days.forEach(function (w) {
-      var d = el('span', 'ws-day ' + w.kind + (w.today ? ' today' : ''));
+      var d = el('span', 'ws-day ' + w.kind + (w.today ? ' today' : '') + (w.today && justMet ? ' just-met' : ''));
       d.appendChild(el('i', null, WEEK_ZH.charAt(w.day)));
-      d.appendChild(el('b', null, w.kind === 'ice' ? '❄' : ''));
+      var b = d.appendChild(el('b', null, w.kind === 'ice' ? '❄' : ''));
+      if (w.today) {
+        var moves = from !== p && !testing && !reduceMotion;
+        b.style.setProperty('--p', String(moves ? from : p));
+        if (moves) requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.setProperty('--p', String(p)); }); });
+      }
       els.weekDays.appendChild(d);
     });
     var due = dueTomorrow(), next = el('span', 'ws-day next');
@@ -108,7 +120,7 @@
       (state.freezes ? '. ' + state.freezes + ' streak freeze' + (state.freezes === 1 ? '' : 's') + ' saved' : '') +
       '. Last 7 days: ' + say.join(', ') + '. ' + due + ' review' + (due === 1 ? '' : 's') + ' waiting tomorrow. Open the calendar.');
     els.weekStrip.title = risk ? (s ? s + '-day streak: meet today\u2019s goal (' + need + ') to keep it' : 'Meet today\u2019s goal to start a streak') : s + '-day streak';
-    els.weekHint.textContent = !risk ? 'Goal met' : !today ? (s ? 'Keep it today' : 'Start today') : left + (s ? ' more to keep it' : ' more to start');
+    els.weekHint.textContent = !risk ? (met ? 'Goal met' : 'Streak kept') : !today ? (s ? 'Keep it today' : 'Start today') : left + (s ? ' more to keep it' : ' more to start');
   }
   // In the header from 820px, where the page widens and there is room beside the title (and the sync button);
   // narrower, a line of its own right under the header.
