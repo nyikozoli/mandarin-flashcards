@@ -343,15 +343,21 @@
     return false;
   }
   // Awards every seal whose condition now holds; returns the new ones.
+  // Each seal gives 50 XP, which can itself reach the Scholar rank, so look again until a pass finds nothing new:
+  // every seal earned now is awarded now, and a second call finds none.
   function checkSeals() {
-    var fresh = [];
-    SEALS.forEach(function (x) {
-      if (state.seals[x.id] || !sealEarned(x.id)) return;
-      state.seals[x.id] = dayKey();
-      fresh.push(x);
-    });
+    var fresh = [], found;
+    do {
+      found = 0;
+      SEALS.forEach(function (x) {
+        if (state.seals[x.id] || !sealEarned(x.id)) return;
+        state.seals[x.id] = dayKey();
+        state.xp += 50;
+        fresh.push(x);
+        found++;
+      });
+    } while (found);
     fresh.forEach(function (x) {
-      state.xp += 50;
       if (!testing) { stampSeal(x); buzz([20, 40, 20]); }
     });
     return fresh;

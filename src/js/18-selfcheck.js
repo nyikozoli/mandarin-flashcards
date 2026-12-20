@@ -814,6 +814,11 @@
         var fresh = checkSeals();
         var first = !!state.seals.first && fresh.some(function (x) { return x.id === 'first'; }) && !state.seals.k100;
         var again = checkSeals().length === 0;
+        // A seal's own 50 XP reaching the Scholar rank earns that seal in the same check, not one answer later.
+        state.seals = {};
+        state.xp = RANKS[3][0] - 40;
+        var chain = checkSeals().map(function (x) { return x.id; });
+        var chained = chain.indexOf('first') !== -1 && chain.indexOf('scholar') !== -1 && checkSeals().length === 0;
         delete state.marks.read.status[wordCards[0].zh];
         startQuiz('blitz', '1');
         var bopen = !els.quizView.hidden && els.quizBody.querySelectorAll('.qz-choices .choice').length === 4;
@@ -835,8 +840,8 @@
         openProgress();
         var drawn = els.pvBody.querySelectorAll('.seal-item').length === SEALS.length && els.pvBody.querySelectorAll('.ch-btn').length === LEVELS.length + 1;
         closeOverlay(els.progressView);
-        return { ok: first && again && bopen && scored && best && mixed && passed && drawn,
-          d: 'first seal awarded once: ' + (first && again) + ', blitz shows 4 choices: ' + bopen + ', 20 right scored: ' + scored + ', best and seal kept: ' + best +
+        return { ok: first && again && chained && bopen && scored && best && mixed && passed && drawn,
+          d: 'first seal awarded once: ' + (first && again) + ', a seal\u2019s XP reaching Scholar awards it at once: ' + chained + ', blitz shows 4 choices: ' + bopen + ', 20 right scored: ' + scored + ', best and seal kept: ' + best +
             ', exam mixes ' + JSON.stringify(types) + ': ' + mixed + ', 17 of 20 passes at 85%: ' + passed + ', seals and challenges drawn: ' + drawn };
       })();
       add('Seals, blitz and level exams', gameRes.ok, gameRes.d);
