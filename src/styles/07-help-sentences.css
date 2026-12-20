@@ -33,7 +33,6 @@
   .help-defs { grid-template-columns: 1fr; gap: 2px; }
   .help-defs dd { margin-bottom: 8px; }
   .icon-btn { width: 40px; }
-  .h1-levels { display: none; }
 }
 
 /* Sentences, progress transfer, accessibility */

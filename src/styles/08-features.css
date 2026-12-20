@@ -592,7 +592,7 @@ button.w.w-name { border-bottom: 1px solid var(--pinyin); }
 .ws-day.open b { border: 1.5px dashed var(--learn); }
 .ws-hint { display: none; color: var(--muted); font-size: 12.5px; }
 .brand .week-strip { margin-left: 4px; }
-/* From 820px the page is 760-920px wide: the title drops "Mandarin" (as on small phones) to leave the strip room beside
+/* From 820px the page is 760-920px wide: the title is just "HSK" (as on the smallest phones) to leave the strip room beside
    the header buttons (the sync button too, and other systems' wider fonts, which CI showed run about 24px wider);
    the full title comes back and the strip grows from 1100px, where there is room to spare. */
 @media (min-width: 820px) and (max-width: 1099px) {
