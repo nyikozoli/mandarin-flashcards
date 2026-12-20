@@ -67,7 +67,7 @@
     els.comboTag.title = combo + ' right in a row';
   }
   function longestStreak() {
-    var days = Object.keys(state.activity).filter(function (k) { return dayAnswers(k) > 0; }).concat(state.frozen).sort(), best = 0, run = 0, prev = null;
+    var days = Object.keys(state.activity).filter(dayActive).concat(state.frozen).filter(function (k, i, all) { return all.indexOf(k) === i; }).sort(), best = 0, run = 0, prev = null;
     days.forEach(function (k) {
       var d = new Date(k + 'T12:00:00');
       run = prev && Math.round((d - prev) / 864e5) === 1 ? run + 1 : 1;
@@ -193,7 +193,14 @@
       celebrate('quests-' + qs.day, '🏅 All three quests done! +50 XP' + (got ? ' and a 🧊 streak freeze.' : '. Freezes are full (2).'));
     }
   }
-  function dayActive(k) { return dayAnswers(k) > 0 || state.frozen.indexOf(k) !== -1; }
+  // A day counts toward the streak when its daily goal was met (dayMet()), or a streak freeze covered it.
+  // Days before STREAK_GOAL_FROM keep the earlier rule, one answer, so no streak broke when the rule changed.
+  // A var, so the self-check can try both rules.
+  var STREAK_GOAL_FROM = '2026-12-21';
+  function dayMet(k) { var a = state.activity[k]; return !!a && (!!a.g || dayAnswers(k) >= state.goal); }
+  function dayActive(k) {
+    return state.frozen.indexOf(k) !== -1 || (k < STREAK_GOAL_FROM ? dayAnswers(k) > 0 : dayMet(k));
+  }
   // A missed day right before today is covered by a saved freeze, so the streak survives (up to 2 days).
   function applyFreezes() {
     var d = new Date(), gap = [];

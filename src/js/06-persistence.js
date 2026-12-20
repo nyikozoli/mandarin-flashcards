@@ -140,6 +140,17 @@
     }
     return out;
   }
+  // One saved day: known and learning answers, rehearse answers, and g when the daily goal was met that day.
+  function readActivity(raw, into) {
+    if (!raw || typeof raw !== 'object') return into;
+    Object.keys(raw).forEach(function (k) {
+      var a = raw[k];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !a || typeof a !== 'object') return;
+      into[k] = { k: Math.max(0, parseInt(a.k, 10) || 0), l: Math.max(0, parseInt(a.l, 10) || 0), r: Math.max(0, parseInt(a.r, 10) || 0) };
+      if (a.g) into[k].g = 1;
+    });
+    return into;
+  }
   function restore(saved) {
     roundReturn = null;
     rehearseCard = null;
@@ -199,12 +210,7 @@
         state.deckMemory[t] = { mode: dm.mode, deck: dm.deck.filter(function (z) { return typeof z === 'string' && hasAny(z); }), pos: clampInt(dm.pos, 0, 100000), shuffled: !!dm.shuffled };
       });
     }
-    if (saved && saved.activity && typeof saved.activity === 'object') {
-      Object.keys(saved.activity).forEach(function (k) {
-        var a = saved.activity[k];
-        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && a && typeof a === 'object') state.activity[k] = { k: Math.max(0, parseInt(a.k, 10) || 0), l: Math.max(0, parseInt(a.l, 10) || 0), r: Math.max(0, parseInt(a.r, 10) || 0) };
-      });
-    }
+    if (saved) readActivity(saved.activity, state.activity);
     state.topic = saved && typeof saved.topic === 'string' && topicById(saved.topic) ? saved.topic : 'all';
     state.bestCombo = saved ? clampInt(saved.bestCombo, 0, 100000) : 0;
     state.learned = {};

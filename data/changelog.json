@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "3.13",
+      "date": "2026-12-20",
+      "title": "The goal keeps the streak",
+      "groups": [
+        {
+          "name": "",
+          "items": [
+            "Your streak now counts the days you meet your daily goal, not the days with a single answer. Days before 21 December still count the old way, so no streak breaks with the update. A day keeps the goal it had: raising your goal later does not take earlier days out of your streak.",
+            "The week strip says how many cards are left to keep the streak today, and the flame stays grey until the goal is met. A streak freeze now also covers a day you studied but did not finish.",
+            "Fixed: when the XP from a new seal lifted you to the Scholar rank, its seal (学者) came one answer late, and the self-check could report a failure on your own progress because of it."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.12",
       "date": "2026-12-20",
       "title": "Your week at a glance",
@@ -9,8 +24,7 @@
           "name": "",
           "items": [
             "New: the week strip shows your streak and a dot for each of the last 7 days: green when you met the daily goal, amber when you studied, ❄ when a streak freeze saved the day, an empty ring for a missed day. Today's dot is a dashed ring until your first answer, and the flame turns grey while today still needs one to keep the streak.",
-            "On a wide screen it sits in the header beside the title; on a phone or a small tablet it is a line of its own under the header, with a hint for today. Tap it to open the calendar.",
-            "Fixed: when the XP from a new seal lifted you to the Scholar rank, its seal (学者) came one answer late, and the self-check could report a failure on your own progress because of it."
+            "On a wide screen it sits in the header beside the title; on a phone or a small tablet it is a line of its own under the header, with a hint for today. Tap it to open the calendar."
           ]
         }
       ]

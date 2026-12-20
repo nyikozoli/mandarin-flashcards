@@ -18,9 +18,10 @@
     var show = cards.length > 0 && dayAnswers(dayKey()) === 0 && !inQuickRound();
     els.btnQuick.hidden = !show;
     if (!show) return;
-    // With no answer today, streak() is the run that ended yesterday: the one a first answer keeps.
-    var s = streak();
-    els.quickSub.textContent = 'About 2 minutes' + (s > 0 ? ' · keeps your 🔥 ' + s + '-day streak' : ' · starts a streak');
+    // With no answer today, streak() is the run that ended yesterday: the one today's goal keeps.
+    var s = streak(), keeps = QUICK_SIZE >= state.goal;
+    els.quickSub.textContent = 'About 2 minutes' + (s > 0 ? (keeps ? ' · keeps your 🔥 ' + s + '-day streak' : ' · a start on keeping your 🔥 ' + s + '-day streak')
+      : keeps ? ' · starts a streak' : ' · a start on today\u2019s goal');
   }
   function startQuickRound() {
     if (roundReturn && !roundReturn.quick) endRehearseRound();
@@ -58,12 +59,14 @@
     var n = dayAnswers(dayKey()), s = streak();
     // A round of skips answered nothing: no finish to show.
     if (!n && !testing) { toast('Round done. Back to your deck.', 3000); return; }
-    els.quickTitle.textContent = s > 1 ? '🔥 ' + s + '-day streak kept' : '🔥 Today counts';
+    var met = dayActive(dayKey());
+    els.quickTitle.textContent = met ? (s > 1 ? '🔥 ' + s + '-day streak kept' : '🔥 Today counts') : '✓ A good start';
     // The round can end on the answer that reaches the goal: the story's episode opens here, and this dialog offers it.
     checkStoryUnlock();
     var ep = storyFreshToday();
     els.btnQuickStory.hidden = !ep;
     els.quickText.textContent = n + (n === 1 ? ' card' : ' cards') + ' answered today' + (n >= state.goal ? ', daily goal reached' : '') +
+      (n < state.goal ? ' (' + (state.goal - n) + ' more keep' + (state.goal - n === 1 ? 's' : '') + ' your streak)' : '') +
       '.' + (ep ? ' Episode ' + ep + ' of the story is open.' : '') + ' Five more, or stop here: both are fine.';
     openOverlay(els.quickView, els.btnQuickMore);
   }

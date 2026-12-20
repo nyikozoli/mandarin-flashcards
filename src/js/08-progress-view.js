@@ -35,14 +35,17 @@
     var a = state.activity[key] || (state.activity[key] = { k: 0, l: 0 });
     var before = a.k + a.l;
     if (kind === 'known') a.k++; else a.l++;
+    // The goal met with the goal of that day: raising the goal later does not take the day out of a streak.
+    if (a.k + a.l >= state.goal) a.g = 1;
     if (isRehearseAnswer()) a.r = (a.r || 0) + 1;
     var keys = Object.keys(state.activity).sort();
     while (keys.length > 400) delete state.activity[keys.shift()];
   }
-  // Consecutive days with at least one answer. Today still counts as open until midnight.
+  // Consecutive days that count (dayActive(): the daily goal met, or a streak freeze). Today stays open until midnight:
+  // until its goal is met the streak is the run that ended yesterday.
   function streak() {
     var d = new Date(), n = 0;
-    if (!dayAnswers(dayKey(d))) d.setDate(d.getDate() - 1);
+    if (!dayActive(dayKey(d))) d.setDate(d.getDate() - 1);
     while (dayActive(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
@@ -69,12 +72,12 @@
     for (var i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
       var k = dayKey(d), n = dayAnswers(k), last = i === 6;
       out.push({ key: k, day: d.getDay(), today: last,
-        kind: n >= state.goal ? 'goal' : n > 0 ? 'some' : last ? 'open' : state.frozen.indexOf(k) !== -1 ? 'ice' : 'miss' });
+        kind: dayMet(k) ? 'goal' : state.frozen.indexOf(k) !== -1 ? 'ice' : n > 0 ? 'some' : last ? 'open' : 'miss' });
     }
     return out;
   }
   function renderWeekStrip(today, s) {
-    var days = weekDays(), risk = !today;
+    var days = weekDays(), risk = !dayActive(dayKey()), left = Math.max(0, state.goal - today);
     els.weekCount.lastChild.textContent = s;
     els.weekStrip.classList.toggle('risk', risk);
     els.weekStrip.classList.toggle('done', today >= state.goal);
@@ -88,10 +91,11 @@
     var say = days.map(function (w) {
       return (w.today ? 'today' : new Date(w.key + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' })) + ' ' + WEEK_SAY[w.kind];
     });
-    els.weekStrip.setAttribute('aria-label', s + '-day streak' + (risk && s ? ', answer a card today to keep it' : '') +
+    var need = left + ' more card' + (left === 1 ? '' : 's');
+    els.weekStrip.setAttribute('aria-label', s + '-day streak' + (risk ? (s ? ', ' + need + ' today to keep it' : ', ' + need + ' today to start one') : '') +
       '. Last 7 days: ' + say.join(', ') + '. Open the calendar.');
-    els.weekStrip.title = s ? (risk ? s + '-day streak: answer a card today to keep it' : s + '-day streak') : 'Answer a card today to start a streak';
-    els.weekHint.textContent = risk ? (s ? 'Keep it today' : 'Start today') : today >= state.goal ? 'Goal met' : (state.goal - today) + ' more today';
+    els.weekStrip.title = risk ? (s ? s + '-day streak: meet today\u2019s goal (' + need + ') to keep it' : 'Meet today\u2019s goal to start a streak') : s + '-day streak';
+    els.weekHint.textContent = !risk ? 'Goal met' : !today ? (s ? 'Keep it today' : 'Start today') : left + (s ? ' more to keep it' : ' more to start');
   }
   // In the header from 820px, where the page widens and there is room beside the title (and the sync button);
   // narrower, a line of its own right under the header.

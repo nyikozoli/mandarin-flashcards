@@ -120,7 +120,7 @@
   // `story` (the episodes opened and read) joined 8 before it was published; 9 added the characters skill (`skills.chars`). The server refuses
   // uploads older than the stored format, and this copy refuses to apply progress written by a newer one, so neither side drops
   // what it does not understand.
-  var FORMAT = 9;
+  var FORMAT = 10;
   var SKILL_OF = { zh: 'read', hanzi: 'chars', choice: 'read', cloze: 'read', pairs: 'read', reverse: 'recall', type: 'recall', build: 'recall', listen: 'listen', dictate: 'listen', tone: 'listen', tonepair: 'listen' };
   function skillOf(p) { return SKILL_OF[p] || 'read'; }
   function emptyMarks() { return { status: {}, srs: {}, misses: {} }; }

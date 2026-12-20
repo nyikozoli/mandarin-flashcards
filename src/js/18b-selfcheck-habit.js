@@ -221,12 +221,13 @@
   } });
 
   HABIT_TESTS.push({ title: 'Week strip: the streak and the last 7 days', run: function (add) {
-    var keepFrozen = state.frozen.slice(), keepGoal = state.goal, today = dayKey();
+    var keepFrozen = state.frozen.slice(), keepGoal = state.goal, keepFrom = STREAK_GOAL_FROM, today = dayKey();
     try {
+      STREAK_GOAL_FROM = '0000-00-00';
       state.goal = 10;
       for (var i = 0; i < 9; i++) delete state.activity[addDays(-i)];
-      // Six days ago and five days ago the goal was met, four days ago missed, three days ago saved by a freeze,
-      // two days ago a little, yesterday the goal; nothing yet today.
+      // Six and five days ago the goal was met, four days ago missed, three days ago saved by a freeze,
+      // two days ago studied under the goal, yesterday the goal; nothing yet today.
       state.activity[addDays(-6)] = { k: 10, l: 0 };
       state.activity[addDays(-5)] = { k: 8, l: 4 };
       state.activity[addDays(-2)] = { k: 2, l: 1 };
@@ -237,17 +238,31 @@
       var kinds = days.join(',') === 'goal,goal,miss,ice,some,goal,open today';
       var first = els.weekDays.querySelector('.ws-day i').textContent === WEEK_ZH.charAt(new Date(Date.now() - 6 * 864e5).getDay()) &&
         els.weekDays.querySelector('.ws-day.today i').textContent === WEEK_ZH.charAt(new Date().getDay()) && !!els.weekDays.querySelector('.ws-day.ice b').textContent;
-      // Today still open: the streak is yesterday's run (yesterday, two days ago, the freeze) and shows as at risk.
-      var risk = els.weekCount.textContent.indexOf('3') !== -1 && els.weekStrip.classList.contains('risk') &&
-        /3-day streak, answer a card today to keep it/.test(els.weekStrip.getAttribute('aria-label')) && /Keep it today/.test(els.weekHint.textContent);
+      // Only goal days count: two days ago (under the goal) ends the run, so the streak is yesterday alone, at risk.
+      var risk = streak() === 1 && els.weekCount.textContent.indexOf('1') !== -1 && els.weekStrip.classList.contains('risk') &&
+        /1-day streak, 10 more cards today to keep it/.test(els.weekStrip.getAttribute('aria-label')) && /Keep it today/.test(els.weekHint.textContent);
+      // One answer is not enough any more: still at risk, with the cards left to go.
       state.activity[today] = { k: 1, l: 0 };
       updateToday();
-      var kept = !els.weekStrip.classList.contains('risk') && els.weekCount.textContent.indexOf('4') !== -1 &&
-        els.weekDays.querySelector('.ws-day.today').classList.contains('some') && /9 more today/.test(els.weekHint.textContent);
+      var notYet = streak() === 1 && els.weekStrip.classList.contains('risk') && els.weekDays.querySelector('.ws-day.today').classList.contains('some') &&
+        /9 more to keep it/.test(els.weekHint.textContent);
       state.activity[today] = { k: 10, l: 0 };
       updateToday();
-      var goal = els.weekStrip.classList.contains('done') && els.weekDays.querySelector('.ws-day.today').classList.contains('goal') &&
-        /Goal met/.test(els.weekHint.textContent) && els.todayPill.querySelector('.streak') === null;
+      var goal = streak() === 2 && !els.weekStrip.classList.contains('risk') && els.weekStrip.classList.contains('done') &&
+        els.weekDays.querySelector('.ws-day.today').classList.contains('goal') && /Goal met/.test(els.weekHint.textContent) && els.todayPill.querySelector('.streak') === null;
+      // A day keeps the goal of its own day: raising the goal later does not take a met day (marked g) out of the streak.
+      state.activity[addDays(-1)].g = 1;
+      state.goal = 30;
+      var kept = dayActive(addDays(-1)) && !dayActive(addDays(-6)) && !dayActive(today);
+      var read = readActivity({ '2026-01-02': { k: 3, l: 1, g: 1 }, '2026-01-03': { k: 1, l: 0, g: 0 }, bad: { k: 1 } }, {});
+      var back = read['2026-01-02'].g === 1 && !('g' in read['2026-01-03']) && !read.bad && progressSnapshot().activity[addDays(-1)].g === 1;
+      state.goal = 10;
+      // Days before the switch keep the earlier rule: one answer counted.
+      STREAK_GOAL_FROM = '9999-12-31';
+      state.activity[today] = { k: 0, l: 0 };
+      var older = streak() === 3 && longestStreak() >= 3;
+      STREAK_GOAL_FROM = '0000-00-00';
+      updateToday();
       // In the header beside the title from 820px, clear of the header buttons (the sync button too); narrower, a line of its own under the header.
       var wide = window.matchMedia('(min-width: 820px)').matches, top = document.querySelector('.topbar');
       var placed = wide ? els.weekStrip.parentNode === top.querySelector('.brand') : top.nextElementSibling === els.weekStrip;
@@ -260,12 +275,13 @@
       els.weekStrip.click();
       var cal = !els.progressView.hidden && pvTab === 'calendar' && !els.pvBody.querySelector('[data-pane="calendar"]').hidden;
       closeOverlay(els.progressView);
-      add('Week strip: the streak and the last 7 days', kinds && first && risk && kept && goal && placed && visible && cal,
+      add('Week strip: the streak and the last 7 days', kinds && first && risk && notYet && goal && kept && back && older && placed && visible && cal,
         'dots goal, goal, missed, freeze, studied, goal, today open: ' + kinds + ' (' + days.join(', ') + '), weekdays in Chinese with today last: ' + first +
-        ', streak at risk before today\u2019s first answer: ' + risk + ', kept after it: ' + kept + ', goal met today: ' + goal +
+        ', only goal days count, at risk before today\u2019s goal: ' + risk + ', one answer is not enough: ' + notYet + ', kept once the goal is met: ' + goal +
+        ', a met day stays met when the goal rises: ' + kept + ', the mark is saved and read back: ' + back + ', days before the switch count with one answer: ' + older +
         ', placed ' + (wide ? 'in the header' : 'under the header') + ': ' + placed + ', visible with a 44px target, clear of the header buttons and no sideways scroll: ' + visible + ', opens the calendar: ' + cal);
     } finally {
-      state.frozen = keepFrozen; state.goal = keepGoal;
+      state.frozen = keepFrozen; state.goal = keepGoal; STREAK_GOAL_FROM = keepFrom;
       updateToday();
     }
   } });

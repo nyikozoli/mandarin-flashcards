@@ -742,8 +742,8 @@
         var rewarded = qs.rewarded && qs.list.every(function (q) { return q.n >= q.goal; }) && state.freezes === Math.min(MAX_FREEZES, fz + 1);
         var actSnap = state.activity, frozenSnap = state.frozen;
         state.activity = {}; state.frozen = [];
-        state.activity[addDays(-2)] = { k: 5, l: 0 };
-        state.activity[addDays(-3)] = { k: 5, l: 0 };
+        state.activity[addDays(-2)] = { k: state.goal, l: 0 };
+        state.activity[addDays(-3)] = { k: state.goal, l: 0 };
         state.freezes = 1;
         var used = applyFreezes() === 1 && state.frozen.indexOf(addDays(-1)) !== -1 && streak() === 3 && state.freezes === 0;
         var noFreeze = applyFreezes() === 0;
