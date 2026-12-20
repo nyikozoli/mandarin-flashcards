@@ -381,6 +381,14 @@
     on('optTheme', 'change', function () { state.theme = THEMES[els.optTheme.value] ? els.optTheme.value : 'ink'; applyTheme(); save(); });
     on('optLabels', 'change', function () { state.labels = LABEL_MODES[els.optLabels.value] ? els.optLabels.value : 'both'; applyLabelMode(); save(); });
     on('optFadePinyin', 'change', function () { state.fadePinyin = els.optFadePinyin.checked; render(false); save(); });
+    on('speechLogBox', 'toggle', renderSpeechLog);
+    on('btnSpeechLogClear', 'click', function () { speechLog = []; els.speechLogStatus.textContent = ''; renderSpeechLog(); });
+    on('btnSpeechLogCopy', 'click', function () {
+      var text = speechLogText() || 'No speech events yet.';
+      var done = function (ok) { els.speechLogStatus.textContent = ok ? 'Copied.' : 'Copying is blocked here: select the log and copy it.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    });
     on('optContours', 'change', function () { state.contours = els.optContours.checked; render(false); save(); });
     on('optChoicePinyin', 'change', function () { state.choicePinyin = els.optChoicePinyin.checked; render(false); save(); });
     on('optAutoplay', 'change', function () { state.autoplay = els.optAutoplay.checked; save(); });
@@ -421,6 +429,9 @@
     on('btnSummaryClose', 'click', function () { closeOverlay(els.summaryView); });
     on('btnSummaryProgress', 'click', function () { closeOverlay(els.summaryView); openProgress(); });
     document.addEventListener('pointerdown', function () { userHasInteracted = true; }, true);
+    // iPhone: the first real tap plays a silent clip to put the page into playback mode (unlockAudio).
+    document.addEventListener('touchend', unlockAudio, true);
+    document.addEventListener('click', unlockAudio, true);
     document.addEventListener('keydown', function () { userHasInteracted = true; }, true);
     on('optRate', 'change', function () {
       var r = parseFloat(els.optRate.value);

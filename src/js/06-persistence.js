@@ -95,6 +95,7 @@
       toneColors: state.toneColors,
       fadePinyin: state.fadePinyin,
       contours: state.contours,
+      silentHint: state.silentHint,
       choicePinyin: state.choicePinyin,
       autoplay: state.autoplay,
       vibrate: state.vibrate,
@@ -171,7 +172,7 @@
     if (saved && GOALS.indexOf(saved.goal) !== -1) state.goal = saved.goal;
     if (saved && typeof saved.warmup === 'boolean') state.warmup = saved.warmup;
     state.readMeaning = saved && ['off', 'rehearse', 'always'].indexOf(saved.readMeaning) !== -1 ? saved.readMeaning : 'rehearse';
-    ['toneColors', 'contours', 'fadePinyin', 'choicePinyin', 'autoplay', 'vibrate', 'seenTour'].forEach(function (k) { if (saved && typeof saved[k] === 'boolean') state[k] = saved[k]; });
+    ['toneColors', 'contours', 'silentHint', 'fadePinyin', 'choicePinyin', 'autoplay', 'vibrate', 'seenTour'].forEach(function (k) { if (saved && typeof saved[k] === 'boolean') state[k] = saved[k]; });
     state.langs = readLangs(saved && saved.langs);
     if (!MEANING_LANGS.some(function (l) { return langRole(l[0]) !== 'off'; })) state.langs.en = 'show';
     state.rehearse = readRehearse(saved && saved.rehearse);

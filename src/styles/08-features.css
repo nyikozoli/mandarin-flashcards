@@ -653,3 +653,8 @@ button.w.w-name { border-bottom: 1px solid var(--pinyin); }
 .pinyin.tracing .contour path { opacity: 1; stroke-dasharray: 1 1; animation: contour-trace var(--trace-d, 300ms) ease-out var(--trace-at, 0ms) both; }
 @keyframes contour-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .pinyin.tracing .contour path { animation: none; } }
+/* Settings → Voice: the speech log. */
+.speech-log { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.speech-log summary { cursor: pointer; font-weight: 650; color: var(--text); }
+.speech-log pre { max-height: 220px; overflow: auto; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--soft); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.speech-log-btns { display: flex; gap: 8px; flex: none; }

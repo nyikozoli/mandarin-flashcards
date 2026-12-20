@@ -3,12 +3,15 @@
     {
       "version": "3.17",
       "date": "2026-12-20",
-      "title": "A clearer next review",
+      "title": "Clearer feedback, and read-aloud on iPhone",
       "groups": [
         {
           "name": "",
           "items": [
-            "The note after “I know it” is bigger, sits on a small card of its own in the middle above the answer buttons, so it stays on screen and readable over the next card, and starts with the word it is about: “你好 next in 3 days”."
+            "The note after “I know it” is bigger, sits on a small card of its own in the middle above the answer buttons, so it stays on screen and readable over the next card, and starts with the word it is about: “你好 next in 3 days”.",
+            "On iPhone the silent switch mutes read-aloud, and the page cannot tell. The first time the app speaks on an iPhone it now says so (headphones still work), and Help explains it. The app also asks iOS for playback mode, in two ways; whether either lets read-aloud play in silent mode is not known yet.",
+            "Read-aloud failures are no longer silent: if speech has not started after 2 seconds, or the browser blocks it or cuts it off, the app says so.",
+            "New in Settings → Voice: a speech log with the last read-aloud events (what was said, the voice, the language and what the browser reported), with Copy and Clear."
           ]
         }
       ]

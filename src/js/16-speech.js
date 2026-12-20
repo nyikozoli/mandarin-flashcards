@@ -162,6 +162,79 @@
     };
     nextVoice();
   }
+  /* ---------- speech diagnostics and iPhone audio ---------- */
+  // iOS treats web speech like a ringtone: the silent switch mutes it, and the page cannot tell. Two attempts to put the
+  // page into playback mode, neither known to work for speech: navigator.audioSession.type = 'playback' where it
+  // exists (playbackSession(), before each read-aloud), and a silent clip built here, played on the first real tap
+  // (unlockAudio()). And a one-time hint the first time the app speaks (state.silentHint, device-only).
+  var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var SILENT_HINT = 'No sound? The silent switch mutes read-aloud on iPhone; headphones still work.';
+  var SPEECH_START_MS = 2000;
+  var SPEECH_LOG_MAX = 40;
+  var speechLog = [];
+  var lastSpeechNotice = '';
+  var startEventsMissing = false;
+  // Failures are shown, not swallowed: a toast (kept in lastSpeechNotice for the self-check) and a line in the log.
+  function speechNotice(msg, ms) { lastSpeechNotice = msg; toast(msg, ms || 7000); }
+  function synthState() {
+    if (!synth) return '';
+    try { return 'speaking ' + (synth.speaking ? 'yes' : 'no') + ', paused ' + (synth.paused ? 'yes' : 'no') + ', pending ' + (synth.pending ? 'yes' : 'no'); } catch (e) { return ''; }
+  }
+  // One line per event: the time, the event, the text, the voice, the language and what the speech engine reports.
+  function logSpeech(ev, u, note) {
+    var d = new Date();
+    speechLog.push({ at: pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + '.' + String(d.getMilliseconds() + 1000).slice(1),
+      ev: ev, note: note || '', text: u ? String(u.text || '').slice(0, 40) : '', voice: u ? (u.voice ? u.voice.name : 'default voice') : '',
+      lang: u ? u.lang || '' : '', state: synthState() });
+    if (speechLog.length > SPEECH_LOG_MAX) speechLog.shift();
+    renderSpeechLog();
+  }
+  function speechLogText() {
+    return speechLog.slice().reverse().map(function (x) {
+      return x.at + '  ' + x.ev + (x.note ? ' (' + x.note + ')' : '') + (x.text ? '  \u201c' + x.text + '\u201d' : '') + (x.voice ? '  ' + x.voice : '') +
+        (x.lang ? '  ' + x.lang : '') + (x.state ? '  [' + x.state + ']' : '');
+    }).join('\n');
+  }
+  // Drawn only while the log is open in Settings → Voice.
+  function renderSpeechLog() {
+    if (!els.speechLog || (!els.speechLogBox.open && !testing)) return;
+    els.speechLog.textContent = speechLog.length ? speechLogText() : 'Nothing yet. Read a card aloud, then look here.';
+  }
+  function playbackSession(nav) {
+    var s = (nav || navigator).audioSession;
+    if (!s) return false;
+    try { if (s.type !== 'playback') s.type = 'playback'; return s.type === 'playback'; } catch (e) { return false; }
+  }
+  // 0.1 s of silence: an 8 kHz, 8-bit mono WAV made here, so the file needs no external resource.
+  function silentWavUri() {
+    var n = 800, bytes = [], i;
+    var put = function (s) { for (var k = 0; k < s.length; k++) bytes.push(s.charCodeAt(k)); };
+    var u32 = function (v) { bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); };
+    var u16 = function (v) { bytes.push(v & 255, (v >> 8) & 255); };
+    put('RIFF'); u32(36 + n); put('WAVE'); put('fmt '); u32(16); u16(1); u16(1); u32(8000); u32(8000); u16(1); u16(8); put('data'); u32(n);
+    for (i = 0; i < n; i++) bytes.push(128);
+    return 'data:audio/wav;base64,' + btoa(String.fromCharCode.apply(null, bytes));
+  }
+  var audioUnlocked = false;
+  function unlockAudio(e) {
+    if (audioUnlocked || !isIOS || testing || (e && e.isTrusted === false)) return;
+    audioUnlocked = true;
+    logSpeech('audio session', null, playbackSession() ? 'playback' : 'not available');
+    try {
+      var a = new Audio(silentWavUri());
+      a.setAttribute('playsinline', '');
+      var p = a.play();
+      if (p && p.then) p.then(function () { logSpeech('silent clip', null, 'played'); }, function (err) { logSpeech('silent clip', null, 'failed: ' + ((err && err.name) || err)); });
+    } catch (err) { logSpeech('silent clip', null, 'failed: ' + err.message); }
+  }
+  // The voice was given the text but has neither started nor finished: on iPhone often the silent switch.
+  function speechNoStart(u) {
+    var busy = false;
+    try { busy = synth.speaking; } catch (e) { /* ignore */ }
+    if (busy) { logSpeech('no start event', u, 'but speaking'); return; }
+    logSpeech('no start', u, 'after ' + SPEECH_START_MS / 1000 + ' s');
+    speechNotice('Read-aloud did not start. ' + (isIOS ? 'On iPhone, check the silent switch and the volume.' : 'Check the volume, and the voice in Settings \u2192 Voice.'));
+  }
   var activeSpeakBtn = null;
   var lastSpeechEnd = 0;
   function markSpeaking(btn, on) {
@@ -193,6 +266,8 @@
       warnedNoVoice = true;
       toast('No Chinese voice was found on this device, so the browser default voice is used with zh-CN. For correct pronunciation, install a Chinese (Mandarin) voice in your system settings.', 8000);
     }
+    if (isIOS && !state.silentHint) { state.silentHint = true; save(); speechNotice(SILENT_HINT, 8000); }
+    playbackSession();
     var token = ++speakToken;
     var idx = 0;
     var retries = 0;
@@ -213,21 +288,34 @@
       else { u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; }
       lastUtterance = u;
       u.rate = state.rate;
+      var done = false, started = false;
       // The card's tone contours trace as the voice starts the word.
-      if (idx === 0 && contourWord && text === contourWord) u.onstart = function () { if (token === speakToken) traceContours(); };
-      var done = false;
+      var traceIt = idx === 0 && contourWord && text === contourWord;
+      u.onstart = function () {
+        started = true;
+        logSpeech('start', u);
+        if (traceIt && token === speakToken) traceContours();
+      };
       var advance = function () {
         if (done || token !== speakToken) return;
         done = true;
         idx++;
         speakTimers.push(setTimeout(next, idx === 1 ? 700 : 450)); // short pause after the word, then each sentence
       };
-      u.onend = function () { lastSpeechEnd = Date.now(); advance(); };
+      u.onend = function () {
+        logSpeech('end', u, started ? '' : 'without a start event');
+        if (!started) startEventsMissing = true;
+        lastSpeechEnd = Date.now();
+        advance();
+      };
       u.onerror = function (ev) {
-        if (done || token !== speakToken) return;
         var err = ev && ev.error;
+        // The app stops speech itself on every answer and card change (stopSpeech moves the token on): only the rest is news.
+        logSpeech('error', u, (err || 'unknown') + (token !== speakToken ? ', after the app stopped it' : ''));
+        if (done || token !== speakToken) return;
         done = true;
-        if (err === 'interrupted' || err === 'canceled' || err === 'not-allowed') { finish(); return; }
+        if (err === 'interrupted' || err === 'canceled') { speechNotice('Read-aloud was cut off (' + err + '). Tap the speaker to play it again.', 5000); finish(); return; }
+        if (err === 'not-allowed') { speechNotice('The browser blocked read-aloud (not-allowed). Tap the speaker button to play it.', 6000); finish(); return; }
         if (!k && zhVoice && retries < 2 && err !== 'network' && err !== 'audio-busy') {
           var failed = zhVoice.name;
           markBadVoice(failed);
@@ -245,8 +333,11 @@
       speakTimers.push(setTimeout(advance, 2500 + charLen(text) * 450 / state.rate));
       try {
         if (synth.paused) synth.resume();
+        logSpeech('speak', u);
         synth.speak(u);
+        if (!startEventsMissing) speakTimers.push(setTimeout(function () { if (!started && !done && token === speakToken) speechNoStart(u); }, SPEECH_START_MS));
       } catch (e) {
+        logSpeech('error', u, 'speak() threw: ' + e.message);
         toast('Speech could not be started: ' + e.message, 6000);
         stopSpeech();
       }
