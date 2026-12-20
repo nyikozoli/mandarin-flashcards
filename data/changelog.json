@@ -10,6 +10,7 @@
           "items": [
             "Your streak now counts the days you meet your daily goal, not the days with a single answer. Days before 21 December still count the old way, so no streak breaks with the update. A day keeps the goal it had: raising your goal later does not take earlier days out of your streak.",
             "The week strip says how many cards are left to keep the streak today, and the flame stays grey until the goal is met. A streak freeze now also covers a day you studied but did not finish.",
+            "The week strip also shows your saved streak freezes (🧊) beside the flame, and a last column, 明 (tomorrow), with the reviews waiting for you tomorrow if you stop now.",
             "Fixed: when the XP from a new seal lifted you to the Scholar rank, its seal (学者) came one answer late, and the self-check could report a failure on your own progress because of it."
           ]
         }

@@ -221,7 +221,7 @@
   } });
 
   HABIT_TESTS.push({ title: 'Week strip: the streak and the last 7 days', run: function (add) {
-    var keepFrozen = state.frozen.slice(), keepGoal = state.goal, keepFrom = STREAK_GOAL_FROM, today = dayKey();
+    var keepFrozen = state.frozen.slice(), keepGoal = state.goal, keepFrom = STREAK_GOAL_FROM, keepFreezes = state.freezes, today = dayKey();
     try {
       STREAK_GOAL_FROM = '0000-00-00';
       state.goal = 10;
@@ -234,8 +234,23 @@
       state.activity[addDays(-1)] = { k: 10, l: 0 };
       state.frozen = [addDays(-3)];
       updateToday();
-      var days = Array.prototype.map.call(els.weekDays.querySelectorAll('.ws-day'), function (d) { return d.className.replace('ws-day ', ''); });
+      var days = Array.prototype.map.call(els.weekDays.querySelectorAll('.ws-day:not(.next)'), function (d) { return d.className.replace('ws-day ', ''); });
       var kinds = days.join(',') === 'goal,goal,miss,ice,some,goal,open today';
+      // Saved freezes beside the count; tomorrow (明) last, with the reviews left today and those due tomorrow.
+      var dueBefore = dueTomorrow();
+      state.freezes = 2;
+      state.status[cards[3].zh] = 'learning'; state.srs[cards[3].zh] = { b: 1, d: addDays(1) };
+      state.status[cards[4].zh] = 'learning'; state.srs[cards[4].zh] = { b: 1, d: addDays(-2) };
+      state.status[cards[5].zh] = 'learning'; state.srs[cards[5].zh] = { b: 1, d: addDays(2) };
+      stashSkill();
+      updateToday();
+      var nx = els.weekDays.lastChild, ice2 = !els.weekIce.hidden && els.weekIce.textContent === '🧊2' && /2 streak freezes saved/.test(els.weekStrip.getAttribute('aria-label'));
+      var tomorrow = nx.classList.contains('next') && nx.textContent === '明' + (dueBefore + 2) && dueTomorrow() === dueBefore + 2 &&
+        new RegExp((dueBefore + 2) + ' reviews waiting tomorrow').test(els.weekStrip.getAttribute('aria-label'));
+      state.freezes = 1; updateToday();
+      var ice1 = !els.weekIce.hidden && els.weekIce.textContent === '🧊';
+      state.freezes = 0; updateToday();
+      var extras = ice2 && ice1 && els.weekIce.hidden && tomorrow;
       var first = els.weekDays.querySelector('.ws-day i').textContent === WEEK_ZH.charAt(new Date(Date.now() - 6 * 864e5).getDay()) &&
         els.weekDays.querySelector('.ws-day.today i').textContent === WEEK_ZH.charAt(new Date().getDay()) && !!els.weekDays.querySelector('.ws-day.ice b').textContent;
       // Only goal days count: two days ago (under the goal) ends the run, so the streak is yesterday alone, at risk.
@@ -275,13 +290,14 @@
       els.weekStrip.click();
       var cal = !els.progressView.hidden && pvTab === 'calendar' && !els.pvBody.querySelector('[data-pane="calendar"]').hidden;
       closeOverlay(els.progressView);
-      add('Week strip: the streak and the last 7 days', kinds && first && risk && notYet && goal && kept && back && older && placed && visible && cal,
+      add('Week strip: the streak and the last 7 days', kinds && first && extras && risk && notYet && goal && kept && back && older && placed && visible && cal,
         'dots goal, goal, missed, freeze, studied, goal, today open: ' + kinds + ' (' + days.join(', ') + '), weekdays in Chinese with today last: ' + first +
+        ', saved freezes shown (2, 1, none): ' + (ice2 && ice1) + ', tomorrow shows the reviews left today and due tomorrow: ' + tomorrow +
         ', only goal days count, at risk before today\u2019s goal: ' + risk + ', one answer is not enough: ' + notYet + ', kept once the goal is met: ' + goal +
         ', a met day stays met when the goal rises: ' + kept + ', the mark is saved and read back: ' + back + ', days before the switch count with one answer: ' + older +
         ', placed ' + (wide ? 'in the header' : 'under the header') + ': ' + placed + ', visible with a 44px target, clear of the header buttons and no sideways scroll: ' + visible + ', opens the calendar: ' + cal);
     } finally {
-      state.frozen = keepFrozen; state.goal = keepGoal; STREAK_GOAL_FROM = keepFrom;
+      state.frozen = keepFrozen; state.goal = keepGoal; STREAK_GOAL_FROM = keepFrom; state.freezes = keepFreezes;
       updateToday();
     }
   } });

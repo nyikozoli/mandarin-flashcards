@@ -76,6 +76,11 @@
     }
     return out;
   }
+  // The reviews waiting tomorrow if you stop now: those due tomorrow and those still due today, in every skill.
+  function dueTomorrow() {
+    var by = dueByDay(), a = by[dayKey()], b = by[addDays(1)];
+    return (a ? a.n : 0) + (b ? b.n : 0);
+  }
   function renderWeekStrip(today, s) {
     var days = weekDays(), risk = !dayActive(dayKey()), left = Math.max(0, state.goal - today);
     els.weekCount.lastChild.textContent = s;
@@ -88,12 +93,19 @@
       d.appendChild(el('b', null, w.kind === 'ice' ? '❄' : ''));
       els.weekDays.appendChild(d);
     });
+    var due = dueTomorrow(), next = el('span', 'ws-day next');
+    next.appendChild(el('i', null, '明'));
+    next.appendChild(el('b', null, due > 999 ? '999+' : String(due)));
+    els.weekDays.appendChild(next);
+    els.weekIce.hidden = !state.freezes;
+    els.weekIce.textContent = '🧊' + (state.freezes > 1 ? state.freezes : '');
     var say = days.map(function (w) {
       return (w.today ? 'today' : new Date(w.key + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' })) + ' ' + WEEK_SAY[w.kind];
     });
     var need = left + ' more card' + (left === 1 ? '' : 's');
     els.weekStrip.setAttribute('aria-label', s + '-day streak' + (risk ? (s ? ', ' + need + ' today to keep it' : ', ' + need + ' today to start one') : '') +
-      '. Last 7 days: ' + say.join(', ') + '. Open the calendar.');
+      (state.freezes ? '. ' + state.freezes + ' streak freeze' + (state.freezes === 1 ? '' : 's') + ' saved' : '') +
+      '. Last 7 days: ' + say.join(', ') + '. ' + due + ' review' + (due === 1 ? '' : 's') + ' waiting tomorrow. Open the calendar.');
     els.weekStrip.title = risk ? (s ? s + '-day streak: meet today\u2019s goal (' + need + ') to keep it' : 'Meet today\u2019s goal to start a streak') : s + '-day streak';
     els.weekHint.textContent = !risk ? 'Goal met' : !today ? (s ? 'Keep it today' : 'Start today') : left + (s ? ' more to keep it' : ' more to start');
   }

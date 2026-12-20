@@ -600,4 +600,9 @@ button.w.w-name { border-bottom: 1px solid var(--pinyin); }
 .app > .week-strip .ws-day b { width: 13px; height: 13px; }
 .app > .week-strip .ws-hint { display: block; margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 360px) { .app > .week-strip { gap: 10px; padding: 5px 10px; } .app > .week-strip .ws-hint { display: none; } }
+/* Saved streak freezes beside the count, and tomorrow (明) as a last column with the reviews waiting instead of a dot. */
+.ws-ice { margin-left: -4px; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.ws-day.next { margin-left: 3px; padding-left: 7px; border-left: 1px solid var(--line); }
+.ws-day.next b { width: auto; min-width: 12px; border: 0; border-radius: 0; font-size: 11px; font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
+.app > .week-strip .ws-day.next b { width: auto; }
 @media (prefers-reduced-motion: reduce) { .week-strip .ws-fire { animation: none !important; } }
