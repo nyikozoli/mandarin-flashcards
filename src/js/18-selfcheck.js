@@ -1635,10 +1635,28 @@
         var drawn = rungs.length === EXTRA.ladder.length && els.railRungs.querySelectorAll('.rail-rung.on').length === rungsReached() &&
           els.railRungs.querySelectorAll('.rail-rung.next').length === (nr ? 1 : 0) && els.railCount.textContent === rungsReached() + '/' + EXTRA.ladder.length;
         var rank = !!els.railRungs.querySelector('.rail-panda svg') && els.railRankName.textContent === RANKS[rankOf(state.xp)][1] && els.railNext.textContent === (nr ? nr.zh : '');
+        // The seal and the next step stack their characters without vertical writing mode, which some fonts draw on top
+        // of each other; where the rail shows, every rank's name must sit inside the seal.
+        var flat = [els.railRankName, els.railNext].every(function (n) { return getComputedStyle(n).writingMode === 'horizontal-tb'; });
+        var xpWas = state.xp, outside = [];
+        if (!els.progressRail.hidden && els.progressRail.getBoundingClientRect().width) {
+          RANKS.forEach(function (rk) {
+            state.xp = rk[0];
+            renderRail();
+            var box = els.railRankName.getBoundingClientRect(), rg = document.createRange();
+            rg.selectNodeContents(els.railRankName);
+            var t = rg.getBoundingClientRect();
+            if (t.left < box.left - 1 || t.right > box.right + 1 || t.top < box.top - 1 || t.bottom > box.bottom + 1) outside.push(rk[1]);
+          });
+        }
+        state.xp = xpWas;
+        renderRail();
+        var sealOk = flat && !outside.length;
         els.railLadder.click();
         var opens = !els.progressView.hidden && !!els.pvBody.querySelector('[data-pvtab="ladder"][aria-pressed="true"]');
         closeOverlay(els.progressView);
-        return { ok: drawn && rank && opens, d: EXTRA.ladder.length + ' rungs with reached and next marked: ' + drawn + ', panda, rank and next step shown: ' + rank + ', tap opens the Ladder tab: ' + opens };
+        return { ok: drawn && rank && sealOk && opens, d: EXTRA.ladder.length + ' rungs with reached and next marked: ' + drawn + ', panda, rank and next step shown: ' + rank +
+          ', characters stacked without vertical writing mode: ' + flat + (outside.length ? ', names outside the seal: ' + outside.join(' ') : '') + ', tap opens the Ladder tab: ' + opens };
       })();
       add('Progress rail (wide screens)', railRes.ok, railRes.d);
 

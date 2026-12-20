@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "3.15",
+      "date": "2026-12-20",
+      "title": "A clean rank seal",
+      "groups": [
+        {
+          "name": "",
+          "items": [
+            "On wide screens, the rank seal and the next ladder step in the right margin no longer draw their characters on top of each other with some fonts (common on Linux)."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.14",
       "date": "2026-12-20",
       "title": "Room in the header",
