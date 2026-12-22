@@ -158,11 +158,17 @@
     if (raw) label += ' · matching “' + raw + '”';
     els.listSummary.textContent = label + ' · tap a word to study it';
     var chips = els.listView.querySelectorAll('.chip[data-filter]');
-    var n = counts();
+    // Counted like the rows: every card of the list's own level, whatever level and topic you study.
+    var n = { known: 0, learning: 0, unmarked: 0, all: 0, trouble: 0 };
+    cards.forEach(function (c) {
+      if (listLevel !== 'all' && String(c.lv) !== listLevel) return;
+      n.all++; n[statusOf(c)]++;
+      if (isTrouble(c)) n.trouble++;
+    });
     for (var k = 0; k < chips.length; k++) {
       var f = chips[k].getAttribute('data-filter');
       chips[k].setAttribute('aria-pressed', f === listFilter ? 'true' : 'false');
-      chips[k].textContent = (f === 'all' ? 'All' : f === 'trouble' ? 'Trouble' : STATUS_NAMES[f]) + ' (' + (f === 'all' ? n.total : f === 'trouble' ? troubleCount() : n[f]) + ')';
+      chips[k].textContent = (f === 'all' ? 'All' : f === 'trouble' ? 'Trouble' : STATUS_NAMES[f]) + ' (' + n[f] + ')';
     }
     // The Trouble chip takes a row of its own on phones, so it shows only when there is something behind it.
     els.listView.querySelector('.chip[data-filter="trouble"]').hidden = listFilter !== 'trouble' && !troubleCount();
@@ -238,7 +244,10 @@
   }
 
   function studyCard(i) {
+    rehearseCard = null;
     var p = state.deck.indexOf(i);
+    // A word from outside the five of “Just 5 cards” ends that round.
+    if (p === -1 && inQuickRound() && leaveQuickRound()) p = state.deck.indexOf(i);
     if (p === -1) {
       if (!inLevel(cards[i])) {
         state.level = 'all'; state.topic = 'all'; updateTopicBtn();
@@ -253,7 +262,7 @@
     }
     stopSpeech();
     state.pos = p;
-    state.revealed = state.autoReveal;
+    state.revealed = startsRevealed();
     undoStack = [];
     closeOverlay(els.listView);
     render(true);

@@ -1,7 +1,8 @@
   /* ---------- spaced repetition, hardest words ---------- */
   // Leitner boxes: a word answered “I know it” (Good) moves up a box and comes back after 1, 3, 7, 14, 30, 60, then 120 days.
   // Easy moves up two boxes; Hard keeps the box, so the word comes back after the same wait (a new word: again today).
-  // “Still learning” sends it back to box 0, due again today.
+  // “Still learning” sends it back to box 0, due again today. A right answer before the card is due leaves its box and
+  // date alone (isAhead()): the waits are what make a word stick, so three answers in one sitting are not three reviews.
   var SRS_DAYS = [0, 1, 3, 7, 14, 30, 60, 120];
   function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return dayKey(d); }
   function isDue(c, today) { var r = state.srs[c.zh]; return !!r && r.d <= (today || dayKey()); }
@@ -20,6 +21,15 @@
     if (grade === 'hard') return cur;
     return Math.min(SRS_DAYS.length - 1, cur + (grade === 'easy' ? 2 : 1));
   }
+  // Answered ahead of its review: scheduled, and not due yet.
+  function isAhead(c) { var r = state.srs[c.zh]; return !!r && r.d > dayKey(); }
+  // Where a right answer puts the card: { b: box, d: day of the next review }.
+  function nextReview(c, grade) {
+    if (isAhead(c)) return state.srs[c.zh];
+    var b = nextBox(c, grade);
+    return { b: b, d: addDays(SRS_DAYS[b]) };
+  }
+  function daysUntil(k) { return Math.round((new Date(k + 'T12:00:00') - new Date(dayKey() + 'T12:00:00')) / 864e5); }
   var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   // Cards of the active skill and deck due on each of the next n days; today also counts overdue cards.
   function forecast(n) {
@@ -47,14 +57,19 @@
     return r && SRS_DAYS[r.b] >= KNOWN_AFTER_DAYS ? 'known' : 'learning';
   }
   function applySrs(c, kind, grade) {
-    var r = state.srs[c.zh];
     if (kind === 'known') {
-      var b = nextBox(c, grade);
-      state.srs[c.zh] = { b: b, d: addDays(SRS_DAYS[b]) };
+      state.srs[c.zh] = nextReview(c, grade);
     } else if (kind === 'learning') {
       state.srs[c.zh] = { b: 0, d: dayKey() };
       state.misses[c.zh] = (state.misses[c.zh] || 0) + 1;
     }
+  }
+  // One graded answer in the active skill: the schedule, then the mark. An answer ahead of the review never lowers a
+  // Known mark (older progress has Known words in lower boxes, see migrateSrs()).
+  function gradeCard(c, kind, grade) {
+    var stays = kind === 'known' && isAhead(c) && state.status[c.zh] === 'known';
+    applySrs(c, kind, grade);
+    state.status[c.zh] = stays ? 'known' : markAfter(c, kind);
   }
   // Older progress has marks but no schedule: spread known words over the next days so they do not all fall due at once.
   function migrateSrs() {
@@ -117,7 +132,8 @@
   }
   // Snapshot format. 2 added `skills`, 5 added `rungs`, 6 turned `langs` into roles and added rehearse skills, 7 added `order`,
   // 8 added `notes` (a personal note per word) and `troubleSeen`; the typed styles (Type it, Dictation) added no field, and
-  // `story` (the episodes opened and read) joined 8 before it was published; 9 added the characters skill (`skills.chars`). The server refuses
+  // `story` (the episodes opened and read) joined 8 before it was published; 9 added the characters skill (`skills.chars`);
+  // 10 added the day's goal mark (`activity[day].g`). The server refuses
   // uploads older than the stored format, and this copy refuses to apply progress written by a newer one, so neither side drops
   // what it does not understand.
   var FORMAT = 10;
@@ -171,8 +187,17 @@
   }
 
   /* ---------- deck memory: words and sentences keep their own place ---------- */
-  function rememberDeck() {
-    state.deckMemory[state.deckType] = { mode: state.mode, deck: state.deck.map(function (i) { return cards[i].zh; }), pos: state.pos, shuffled: state.shuffled };
+  // `skill`: the skill the deck was built in (the active one, unless the caller has already changed it).
+  function rememberDeck(skill) {
+    state.deckMemory[state.deckType] = { mode: state.mode, deck: state.deck.map(function (i) { return cards[i].zh; }), pos: state.pos, shuffled: state.shuffled, skill: skill || state.skill };
+  }
+  // The answer shows at once only in Chinese → meaning; every other style asks a question first.
+  function startsRevealed() { return state.autoReveal && state.practice === 'zh'; }
+  // A Due deck that no longer holds the reviews waiting: finished while some are due, or some due cards are not in it
+  // (it was built on an earlier day).
+  function dueDeckStale(deck, pos) {
+    var due = buildDeck('due');
+    return pos >= deck.length ? due.length > 0 : due.some(function (i) { return deck.indexOf(i) === -1; });
   }
   // Puts back the remembered deck of the active deck type; false when there is none or it no longer fits the level.
   function recallDeck() {
@@ -183,21 +208,24 @@
     var deck = m.deck.map(function (z) { return byZh[z]; }).filter(function (i) { return i !== undefined; });
     if (!deck.length || !deck.every(function (i) { return inLevel(cards[i]); })) return false;
     if (m.mode === 'all' && deck.length !== buildDeck('all').length) return false;
+    // Every other mode picks its cards by one skill's marks, so its deck is worth nothing in another skill.
+    if (m.mode !== 'all' && m.skill !== state.skill) return false;
+    if (m.mode === 'due' && dueDeckStale(deck, clampInt(m.pos, 0, deck.length))) return false;
     stopSpeech();
     state.mode = m.mode;
     state.deck = deck;
     state.pos = clampInt(m.pos, 0, deck.length);
     state.shuffled = !!m.shuffled;
-    state.revealed = state.autoReveal && state.practice === 'zh';
+    state.revealed = startsRevealed();
     undoStack = [];
     return true;
   }
-  // A remembered Due or Learning deck was built from another skill's marks, so after a skill change only "All cards" is reused.
-  function switchDeck(type, skillChanged) {
-    rememberDeck();
+  // builtIn: the skill the deck being left was built in, when the practice menu has already changed the skill.
+  function switchDeck(type, builtIn) {
+    rememberDeck(builtIn);
     useDeckType(type);
     var m = state.deckMemory[state.deckType];
-    if (m && (!skillChanged || m.mode === 'all') && recallDeck()) { render(true); save(); }
+    if (m && recallDeck()) { render(true); save(); }
     else setMode(m && MODE_NAMES[m.mode] ? m.mode : state.mode);
   }
 

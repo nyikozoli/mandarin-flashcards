@@ -332,7 +332,7 @@
   function calDayText(key, due) {
     var today = dayKey(), a = state.activity[key], n = dayAnswers(key), parts = [];
     if (key <= today) {
-      parts.push(n ? n + ' answered (' + a.k + ' known, ' + a.l + ' learning)' + (n >= state.goal ? ', goal met' : '')
+      parts.push(n ? n + ' answered (' + a.k + ' known, ' + a.l + ' learning)' + (dayMet(key) ? ', goal met' : '')
         : state.frozen.indexOf(key) !== -1 ? 'a streak freeze kept your streak' : key === today ? 'nothing answered yet' : 'no study');
     }
     if (key >= today) {
@@ -381,7 +381,7 @@
         var key = dayKey(d), n = dayAnswers(key), dn = key >= today && due[key] ? due[key].n : 0;
         if (key <= today && n) { studied++; answered += n; }
         coming += dn;
-        var b = el('button', 'cal-day' + (key > today ? ' future' : n >= state.goal ? ' goal' : n ? ' some' : state.frozen.indexOf(key) !== -1 ? ' frozen' : '') + (key === today ? ' today' : ''));
+        var b = el('button', 'cal-day' + (key > today ? ' future' : dayMet(key) ? ' goal' : n ? ' some' : state.frozen.indexOf(key) !== -1 ? ' frozen' : '') + (key === today ? ' today' : ''));
         b.type = 'button';
         b.setAttribute('data-day', key);
         b.setAttribute('aria-pressed', key === calPick ? 'true' : 'false');

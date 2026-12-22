@@ -4,6 +4,8 @@
   // what exportText() already produces, so applyImport()/restore() apply a remote copy
   // without needing a second validation path.
   var SYNC_PUSH_DELAY = 1200;
+  // Browsers refuse a keepalive body over 64 KB (all such requests of the page together).
+  var KEEPALIVE_MAX = 63 * 1024;
   var syncTimer = null;
   var sync = {
     session: null,         // { access_token, refresh_token, expires_at, email }
@@ -15,7 +17,8 @@
     localAt: null,         // when local state last changed
     remoteAt: null,        // cloud updated_at from the last pull
     remoteData: null,      // cloud snapshot from the last pull, for the counts shown in settings
-    signature: null        // JSON of the last snapshot that matched the cloud, see markLocalChange
+    signature: null,       // JSON of the last snapshot that matched the cloud, see markLocalChange
+    sent: ''               // fingerprint() of the last upload, to know it again when its reply never came
   };
 
   function syncEnabled() {
@@ -34,8 +37,9 @@
     if (opts.prefer) headers['Prefer'] = opts.prefer;
     var init = { method: opts.method || 'GET', headers: headers };
     if (opts.body) init.body = JSON.stringify(opts.body);
-    // keepalive lets the browser finish the request after the page is gone (bodies up to 64 KB).
-    if (opts.keepalive) init.keepalive = true;
+    // keepalive lets the browser finish the request after the page is gone. It refuses bodies over 64 KB, so a larger
+    // one goes as a normal request: enough when the page is only hidden, and it stays queued when the page really closes.
+    if (opts.keepalive && new Blob([init.body || '']).size < KEEPALIVE_MAX) init.keepalive = true;
     return window.fetch(SYNC_CONFIG.url + path, init).then(function (res) {
       return res.text().then(function (text) {
         var data = null;
@@ -68,13 +72,14 @@
       if (typeof o.lastSyncedAt === 'string') sync.lastSyncedAt = o.lastSyncedAt;
       if (typeof o.localAt === 'string') sync.localAt = o.localAt;
       if (o.dirty === true) sync.dirty = true;
+      if (typeof o.sent === 'string') sync.sent = o.sent;
     } catch (e) { /* a corrupt sync record must never stop the app from starting */ }
   }
   function saveSyncState() {
     if (testing) return;
     try {
       window.localStorage.setItem(SYNC_KEY, JSON.stringify({
-        session: sync.session, lastSyncedAt: sync.lastSyncedAt, localAt: sync.localAt, dirty: sync.dirty
+        session: sync.session, lastSyncedAt: sync.lastSyncedAt, localAt: sync.localAt, dirty: sync.dirty, sent: sync.sent
       }));
     } catch (e) { /* storage blocked: sync simply will not survive a reload */ }
   }
@@ -150,6 +155,18 @@
       .then(function (r) { renewing = null; return r; }, function (e) { renewing = null; throw e; });
     return renewing;
   }
+  // Runs a request that needs a sign-in: renews the token first when its hour is over, and once more when the server
+  // refuses one that looked good here. Resolves to null when there is no session to go on with.
+  function withSession(fn) {
+    return ensureSession().then(function (s) {
+      if (!s) return null;
+      return fn().catch(function (e) {
+        if (!e || e.status !== 401 || !sync.session) throw e;
+        sync.session.expires_at = 0;
+        return ensureSession().then(function (again) { return again ? fn() : null; });
+      });
+    });
+  }
   function requestMagicLink(email) {
     var redirect = SYNC_CONFIG.siteUrl || (location.origin + location.pathname);
     // /otp sends the same magic link as /magiclink but reads create_user, so a first-time
@@ -169,10 +186,12 @@
       return sync.session;
     });
   }
+  // Resolves to the code, to null without a sign-in, or to false when changes made here could not be uploaded.
   function moveSignIn() {
     if (!sync.session) return Promise.resolve(null);
-    // Changes waiting to upload go first, so the app finds them in the cloud.
+    // Changes waiting to upload go first, so the app finds them in the cloud; signing out here would forget them.
     return (sync.dirty ? flushPush() : Promise.resolve()).then(function () {
+      if (sync.session && sync.dirty) return false;
       var code = sync.session && sync.session.refresh_token;
       if (!code) return null;
       signOut(true, false, true);
@@ -212,7 +231,7 @@
     sync.moveCode = null;
     if (sync.session && !handedOver) { try { syncApi('/auth/v1/logout?scope=local', { method: 'POST' }).catch(function () {}); } catch (e) { /* best effort */ } }
     sync.session = null; sync.remoteAt = null; sync.remoteData = null; sync.conflict = false;
-    if (!keepPending) { sync.lastSyncedAt = null; sync.dirty = false; }
+    if (!keepPending) { sync.lastSyncedAt = null; sync.dirty = false; sync.sent = ''; }
     clearTimeout(syncTimer);
     saveSyncState();
     renderSyncUI();
@@ -227,6 +246,25 @@
   // progressSnapshot() builds its keys in a fixed order, so this is stable between calls.
   function syncSignature(snap) {
     return JSON.stringify(transferable(snap));
+  }
+  // A short fingerprint of a snapshot. The database gives its keys back in another order, so they are sorted first.
+  function fingerprint(data) {
+    var flat = function (v) {
+      if (Array.isArray(v)) return '[' + v.map(flat).join(',') + ']';
+      if (v && typeof v === 'object') return '{' + Object.keys(v).filter(function (k) { return v[k] !== undefined; }).sort().map(function (k) { return JSON.stringify(k) + ':' + flat(v[k]); }).join(',') + '}';
+      return v === undefined ? 'null' : JSON.stringify(v);
+    };
+    var s = flat(data), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return s.length + '-' + h.toString(36);
+  }
+  // The cloud copy is an upload of this device whose reply never arrived (the page was closing): count it as synced.
+  function adoptOwnUpload(remote, sent) {
+    if (!remote || !sent || (sync.lastSyncedAt && Date.parse(remote.updated_at) === Date.parse(sync.lastSyncedAt)) || fingerprint(remote.data) !== sent) return false;
+    sync.lastSyncedAt = remote.updated_at;
+    if (fingerprint(transferable()) === sent) sync.dirty = false;
+    saveSyncState();
+    return true;
   }
   function pullProgress() {
     return syncApi('/rest/v1/progress?select=version,data,updated_at&limit=1').then(function (rows) {
@@ -282,11 +320,8 @@
   // "Sync now", from Settings or the top bar.
   function syncNow() {
     if (!syncEnabled() || !sync.session || sync.busy) return;
-    // An explicit "Sync now" offers the local copy, and re-offers the choice if the conflict
-    // dialog was cancelled earlier. It must not touch localAt: that stamp is what decides
-    // the "which one is newer" wording, and clicking a button is not editing your progress.
-    sync.dirty = true;
-    saveSyncState();
+    // Changes not uploaded yet are already marked dirty, and so is a copy whose conflict dialog was cancelled, so the
+    // choice comes up again. Marking a clean copy dirty here would turn another device's newer upload into a conflict.
     reconcile('manual sync');
   }
   // The top-bar sync button: shown while signed in; spins while syncing; a dot marks changes not uploaded yet.
@@ -361,15 +396,26 @@
     sync.busy = true;
     renderSyncUI();
     setSyncStatus('Uploading…');
-    var sending = transferable();
-    var sentSig = JSON.stringify(sending);
-    return pushProgress(expected === undefined ? sync.lastSyncedAt : expected, sending, keepalive).then(function (r) {
+    var sending, sentSig, before = sync.sent;
+    return withSession(function () {
+      sending = transferable();
+      sentSig = JSON.stringify(sending);
+      // Kept with the sync state: if the page closes before the reply, the next start knows this upload as its own.
+      sync.sent = fingerprint(sending);
+      saveSyncState();
+      return pushProgress(expected === undefined ? sync.lastSyncedAt : expected, sending, keepalive).then(function (r) { return r || {}; });
+    }).then(function (r) {
       sync.busy = false;
-      if (!r) throw new Error('unexpected reply from the server');
+      // No session: ensureSession() has already said why, and the changes stay queued.
+      if (r === null) { renderSyncUI(); return null; }
+      if (r.applied === undefined) throw new Error('unexpected reply from the server');
       if (!r.applied) {
         // The cloud moved since this device last synced. Refuse to guess a winner: pull the
         // current row and put both last-modified dates in front of the user.
-        return pullProgress().then(function (remote) { offerConflict(remote); });
+        return pullProgress().then(function (remote) {
+          if (adoptOwnUpload(remote, before)) return doPush(note);
+          offerConflict(remote);
+        });
       }
       sync.remoteAt = r.server_updated_at;
       sync.lastSyncedAt = r.server_updated_at;
@@ -435,6 +481,8 @@
     var cloudNewer = Date.parse(remote.updated_at) > (ls ? Date.parse(ls) : 0);
     var rc = markCounts((remote.data && remote.data.status) || {});
     var lc = markCounts(marksOf('read').status);
+    // What happened, in words that are true: never synced here, or changed on both sides.
+    var why = sync.lastSyncedAt ? 'Both copies changed since this device last synced.' : 'This device has not synced with this account yet, and both have progress.';
     var keepCloud = function () { applyRemote(remote); };
     // Passing the freshly pulled timestamp is what turns the user's explicit choice into
     // a write the conditional upsert will accept.
@@ -447,27 +495,37 @@
     };
     askConfirm(
       cloudNewer ? 'The cloud copy is newer' : 'This device is newer',
-      'Both copies changed since this device last synced. Keep one; the other is replaced and cannot be undone.',
+      why + ' Keep one; the other is replaced and cannot be undone.',
       cloudNewer ? 'Keep the cloud copy' : 'Keep this device', cloudNewer ? keepCloud : keepDevice,
       cloudNewer ? 'Keep this device' : 'Keep the cloud copy', cloudNewer ? keepDevice : keepCloud,
       { tone: 'primary', compare: [copy('In the cloud', remote.updated_at, rc, cloudNewer, rehearseNote(remote.data && remote.data.skills)), copy('On this device', ls, lc, !cloudNewer, rehearseNote(progressSnapshot().skills))] });
   }
-  // Decide between pulling, pushing and asking. Only asks when the cloud copy changed
-  // since this device last saw it, or when this device has never synced.
+  // Anything on this device that loading the cloud copy would lose?
+  function hasProgress() {
+    return Object.keys(SKILLS).some(function (k) { return Object.keys(marksOf(k).status).length > 0; }) ||
+      Object.keys(state.activity).length > 0 || Object.keys(state.notes).length > 0;
+  }
+  // An answer whose card is still flying off is in the marks but not saved yet: wait for it before comparing.
+  function whenIdle() {
+    return busy ? new Promise(function (ok) { setTimeout(ok, 100); }).then(whenIdle) : Promise.resolve();
+  }
+  // Decide between pulling, pushing and asking. Only asks when both copies changed since they last matched, or when
+  // this device has progress and has never synced; a copy that did not change here just takes the cloud's.
   function reconcile(note) {
     if (!syncEnabled() || sync.busy || !sync.session) return Promise.resolve();
     sync.busy = true;
     renderSyncUI();
-    return ensureSession().then(function (sess) {
-      if (!sess) { sync.busy = false; renderSyncUI(); return null; }
-      return pullProgress().then(function (remote) {
+    return withSession(function () { return pullProgress().then(function (row) { return { row: row }; }); }).then(function (got) {
+      if (!got) { sync.busy = false; renderSyncUI(); return null; }
+      return whenIdle().then(function () {
+        var remote = got.row;
         sync.busy = false;
+        adoptOwnUpload(remote, sync.sent);
         var seen = sync.lastSyncedAt ? Date.parse(sync.lastSyncedAt) : 0;
 
         if (!remote) {
           renderSyncUI();
-          var anyMarks = Object.keys(SKILLS).some(function (k) { return Object.keys(marksOf(k).status).length > 0; });
-          if (anyMarks) return doPush('first upload');
+          if (hasProgress()) return doPush('first upload');
           setSyncStatus('Signed in. Nothing to upload yet — your progress will sync as you study.');
           return null;
         }
@@ -480,6 +538,7 @@
           return null;
         }
 
+        if (sync.lastSyncedAt ? !sync.dirty : !hasProgress()) { applyRemote(remote); return null; }
         offerConflict(remote);
         return null;
       });
@@ -509,6 +568,8 @@
   function flushPush(closing) {
     if (!syncEnabled() || !sync.session || !sync.dirty || sync.conflict) return Promise.resolve();
     if (sync.busy) { schedulePush(); return Promise.resolve(); }
+    // A closing page may not live to save a renewed sign-in, and the old token would be spent: upload at the next start.
+    if (closing === true && !tokenFresh()) return Promise.resolve();
     return doPush(undefined, undefined, closing === true);
   }
   function initSync() {
@@ -521,7 +582,7 @@
     var fromLink = consumeRedirect();
     renderSyncUI();
     window.addEventListener('online', function () { if (sync.dirty) flushPush(); });
-    document.addEventListener('visibilitychange', function () { if (document.hidden && sync.dirty) flushPush(true); });
+    document.addEventListener('visibilitychange', function () { if (sync.dirty) flushPush(document.hidden); });
     window.addEventListener('pagehide', function () { if (sync.dirty) flushPush(true); });
     if (!sync.session) {
       if (fromLink) setSyncStatus('Signed in.');

@@ -66,7 +66,8 @@
     for (var n = 0; n < QUICK_SIZE; n++) act('known');
     // The normal answer path ran: the due word moved up a box. Then the finish shows over the deck from before.
     var counted = state.srs[due[0].zh].b === 2 && state.srs[cards[d[2]].zh].b === 1;
-    var finish = !els.quickView.hidden && !inQuickRound() && state.deck.length === buildDeck('all').length && state.pos === 3 &&
+    var finish = !els.quickView.hidden && !inQuickRound() && state.deck.length === buildDeck('all').length && state.pos === 5 && currentIndex() === 3 &&
+      state.deck.slice(3, 5).sort().join() === '10,20' &&
       els.quickTitle.textContent.length > 0 && /Five more, or stop here/.test(els.quickText.textContent);
     els.btnQuickMore.click();
     var more = els.quickView.hidden && inQuickRound() && state.deck.length === QUICK_SIZE &&
@@ -74,14 +75,14 @@
     for (n = 0; n < QUICK_SIZE; n++) act('skip');
     var again = !els.quickView.hidden;
     els.btnQuickDone.click();
-    var done = els.quickView.hidden && !inQuickRound() && state.pos === 3;
+    var done = els.quickView.hidden && !inQuickRound() && state.pos === 5 && currentIndex() === 3;
     // Choosing a study mode ends a round quietly.
     startQuickRound();
     setMode('due');
     var ends = !inQuickRound() && els.quickView.hidden;
     add('Just 5 cards: a short round on a day without answers', shown && goes && five && dueFirst && counted && finish && more && again && done && ends,
       'button shows with no answers today: ' + shown + ', goes after the first answer: ' + goes + ', round of ' + QUICK_SIZE + ': ' + five +
-      ', due reviews first, then new cards: ' + dueFirst + ', answers move the schedule: ' + counted + ', finish over the deck from before: ' + finish +
+      ', due reviews first, then new cards: ' + dueFirst + ', answers move the schedule: ' + counted + ', finish over the deck from before, the cards of the round behind you: ' + finish +
       ', “Keep going” starts five other cards: ' + more + ', a second finish: ' + again + ', “Done for today” closes it: ' + done + ', a study mode ends the round: ' + ends);
   } });
 

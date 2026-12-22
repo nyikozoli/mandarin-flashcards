@@ -289,7 +289,7 @@
     var onScreen = cardOnScreen() === c;
     var ro = state.marks['say:ro'] || (state.marks['say:ro'] = emptyMarks());
     ro.status[c.zh] = 'learning';
-    ro.srs[c.zh] = { b: 3, d: addDays(7) };
+    ro.srs[c.zh] = { b: 3, d: dayKey() };
     marksOf('read').status[c.zh] = 'known';
     marksOf('read').srs[c.zh] = { b: 0, d: dayKey() };
     loadSkill();

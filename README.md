@@ -102,7 +102,7 @@ The saved progress also holds `notes`, your own short note per word (`{ headword
 
 ## Small sessions and trouble words
 
-- **Just 5 cards:** while the day has no answer yet, a button under the Today row starts a round of five cards (due reviews first, then new ones) in the current practice style. The answers count like any others, and one answer keeps the streak. The round ends with a choice between five more and stopping.
+- **Just 5 cards:** while the day has no answer yet, a button under the Today row starts a round of five cards (due reviews first, then new ones) in the current practice style. The answers count like any others (a day keeps the streak once its daily goal is met). Its cards do not come up again in the deck you return to. The round ends with a choice between five more and stopping.
 - **Trouble words:** a card missed three or more times in the active skill that is not Known there. They form a study mode of their own (`trouble`), reached from the 难 chip in the Today row, the Trouble filter of the word list and the stats in the progress view; a miss brings the card back at the end of the deck.
 
 ## The story

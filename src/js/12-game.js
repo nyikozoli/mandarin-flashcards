@@ -213,6 +213,75 @@
     if (!testing) toast('🧊 A streak freeze saved your ' + streak() + '-day streak.', 6000);
     return gap.length;
   }
+  // A page can stay open for days (an installed app comes back from the background without starting again), so the new
+  // day's work is not left to start-up. coverGap() runs before each answer too: a freeze has to cover yesterday before
+  // today's answers count. refreshDay() redraws what belongs to a day, and rebuilds a Due deck from an earlier day.
+  var freezeDay = dayKey(), drawnDay = dayKey();
+  function coverGap() {
+    if (freezeDay === dayKey()) return 0;
+    freezeDay = dayKey();
+    return applyFreezes();
+  }
+  // back: the user has just come back to the page, so a half-finished Due deck may change under them.
+  function refreshDay(back) {
+    if (drawnDay === dayKey() || busy) return false;
+    drawnDay = dayKey();
+    coverGap();
+    var due = state.mode === 'due' && !roundReturn && !rehearseCard && dueDeckStale(state.deck, state.pos);
+    if (due && (back || currentIndex() === null)) setMode('due');
+    else { updateStats(); save(); }
+    renderWotd();
+    return true;
+  }
+  function watchDay() {
+    var back = function () { if (!document.hidden && !testing) refreshDay(true); };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('pageshow', back);
+    setInterval(function () { if (!document.hidden && !testing) refreshDay(false); }, 60000);
+  }
+
+  /* ---------- undo: what an answer earned ---------- */
+  // Taken before an answer (gameMark) and compared after it (gameGain), so undo takes back only what that answer gave:
+  // XP, quest progress, a freeze, the learned date, seals, ladder steps, the goal mark and a story episode not read yet.
+  function gameMark(c) {
+    var a = state.activity[dayKey()], qs = todaysQuests();
+    return { zh: c.zh, xp: state.xp, combo: combo, bestCombo: state.bestCombo, learned: !!state.learned[c.zh], g: !!(a && a.g),
+      quests: { day: qs.day, rewarded: qs.rewarded, n: qs.list.map(function (q) { return q.n; }) }, questDays: state.questDays, freezes: state.freezes,
+      seals: Object.keys(state.seals), rungs: Object.keys(state.rungs), story: state.story.unlocked };
+  }
+  function gameGain(m) {
+    var qs = state.quests, same = !!qs && qs.day === m.quests.day && qs.list.length === m.quests.n.length;
+    var fresh = function (now, was) { return Object.keys(now).filter(function (k) { return was.indexOf(k) === -1; }); };
+    return { zh: m.zh, xp: state.xp - m.xp, combo: m.combo, bestCombo: m.bestCombo, learned: !m.learned && !!state.learned[m.zh], g: m.g,
+      quests: same ? { day: qs.day, rewarded: qs.rewarded && !m.quests.rewarded, n: qs.list.map(function (q, i) { return q.n - m.quests.n[i]; }) } : null,
+      questDays: state.questDays - m.questDays, freezes: Math.max(0, state.freezes - m.freezes),
+      seals: fresh(state.seals, m.seals), rungs: fresh(state.rungs, m.rungs), story: state.story.unlocked > m.story ? state.story.unlocked : 0 };
+  }
+  // day: the day of the answer; its answer count is already taken back.
+  function undoGain(g, day, kind) {
+    if (!g) return;
+    state.xp = Math.max(0, state.xp - g.xp);
+    session.xp = Math.max(0, session.xp - g.xp);
+    session.n = Math.max(0, session.n - 1);
+    if (kind === 'known') session.k = Math.max(0, session.k - 1); else session.l = Math.max(0, session.l - 1);
+    combo = g.combo;
+    state.bestCombo = g.bestCombo;
+    renderCombo();
+    if (g.learned) delete state.learned[g.zh];
+    var a = state.activity[day], qs = state.quests;
+    if (a && a.g && !g.g) delete a.g;
+    if (g.quests && qs && qs.day === g.quests.day) {
+      qs.list.forEach(function (q, i) { q.n = Math.max(0, q.n - (g.quests.n[i] || 0)); });
+      if (g.quests.rewarded) qs.rewarded = false;
+    }
+    state.questDays = Math.max(0, state.questDays - g.questDays);
+    state.freezes = Math.max(0, state.freezes - g.freezes);
+    g.seals.forEach(function (k) { delete state.seals[k]; });
+    g.rungs.forEach(function (k) { delete state.rungs[k]; });
+    // An episode already read stays open.
+    if (g.story && state.story.unlocked === g.story && !state.story.read[g.story]) { state.story.unlocked--; delete state.story.days[g.story]; }
+  }
+
   function weekStart(d) {
     d = new Date(d || new Date());
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -539,7 +608,9 @@
     if (!ok) b.classList.add('wrong');
     if (ok) { quiz.right++; gainXp(quiz.kind === 'exam' ? 5 : 2); } else quiz.wrong.push(quiz.q.c);
     buzz(ok ? 10 : [25, 40, 25]);
-    var go = function () { if (!quiz || quiz.done) return; quiz.i++; nextQuestion(); };
+    // Its own quiz only: a new one may have started before the timer runs.
+    var mine = quiz;
+    var go = function () { if (quiz !== mine || mine.done) return; quiz.i++; nextQuestion(); };
     if (testing) go(); else setTimeout(go, ok ? 350 : 1100);
   }
   function finishQuiz() {
@@ -733,7 +804,7 @@
     state.deck = deckIdx;
     state.pos = 0;
     state.shuffled = false;
-    state.revealed = state.autoReveal && state.practice === 'zh';
+    state.revealed = startsRevealed();
     undoStack = [];
     syncPracticeSelect();
     render(true);

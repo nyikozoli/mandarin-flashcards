@@ -727,7 +727,7 @@
     state.deck = deckIdx;
     state.pos = 0;
     state.shuffled = false;
-    state.revealed = state.autoReveal && state.practice === 'zh';
+    state.revealed = startsRevealed();
     undoStack = [];
     syncPracticeSelect();
     render(true);

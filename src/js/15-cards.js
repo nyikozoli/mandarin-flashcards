@@ -4,27 +4,33 @@
     if (rehearseCard) return actRehearse(kind, grade);
     var i = currentIndex();
     if (i === null) return false;
-    var c = cards[i];
+    var c = cards[i], home = state.deck;
+    coverGap();
+    var before = testing || kind === 'skip' ? null : gameMark(c);
     var entry = { pos: state.pos, zh: c.zh, prev: state.status[c.zh] || null, srs: state.srs[c.zh] || null,
       miss: state.misses[c.zh] || 0, day: dayKey(), kind: kind, requeued: false, r: isRehearseStyle(state.practice) };
     undoStack.push(entry);
     if (undoStack.length > 200) undoStack.shift();
     if (kind === 'known' || kind === 'learning') {
-      applySrs(c, kind, grade);
-      state.status[c.zh] = markAfter(c, kind);
-      if (!testing) recordAnswer(kind, c, entry.prev, kind === 'known' ? SRS_DAYS[state.srs[c.zh].b] : -1); else entry.kind = 'skip';
+      gradeCard(c, kind, grade);
+      if (inQuickRound()) roundReturn.done[c.zh] = kind;
+      if (!testing) recordAnswer(kind, c, entry.prev, kind === 'known' ? daysUntil(state.srs[c.zh].d) : -1); else entry.kind = 'skip';
     }
     // In the review deck and the trouble deck a missed word comes back at the end of the session.
     if (kind === 'learning' && (state.mode === 'due' || state.mode === 'trouble') && state.deck.indexOf(i, state.pos + 1) === -1) { state.deck.push(i); entry.requeued = true; }
     if (kind !== 'skip') buzz(kind === 'known' ? 12 : 25);
     stopSpeech();
     var finish = function () {
-      state.pos += 1;
-      state.revealed = state.autoReveal;
-      maybeInterject(kind);
-      render(true);
-      save();
+      // The deck can change while the card flies off (another level, a study mode): then its first card is already up.
+      if (state.deck === home && state.pos === entry.pos) {
+        state.pos += 1;
+        state.revealed = startsRevealed();
+        maybeInterject(kind);
+        render(true);
+      }
       afterAnswer(kind);
+      if (before) entry.game = gameGain(before);
+      save();
     };
     if (testing || reduceMotion) {
       resetCardPosition();
@@ -61,8 +67,10 @@
     if (h.requeued) state.deck.pop();
     var a = state.activity[h.day];
     if (a && (h.kind === 'known' || h.kind === 'learning')) { if (h.kind === 'known') a.k = Math.max(0, a.k - 1); else a.l = Math.max(0, a.l - 1); if (h.r) a.r = Math.max(0, (a.r || 0) - 1); }
+    undoGain(h.game, h.day, h.kind);
+    if (inQuickRound()) delete roundReturn.done[h.zh];
     state.pos = Math.min(h.pos, state.deck.length);
-    state.revealed = state.autoReveal;
+    state.revealed = startsRevealed();
     stopSpeech();
     render(true);
     save();
@@ -74,7 +82,7 @@
     els.gradeRow.hidden = !state.revealed || !c || !selfGraded();
     if (els.gradeRow.hidden) return;
     Array.prototype.forEach.call(els.gradeRow.querySelectorAll('.grade'), function (b) {
-      var wait = fmtWait(SRS_DAYS[withSkill(skillNow(), function () { return nextBox(c, b.getAttribute('data-grade')); })]);
+      var wait = fmtWait(daysUntil(withSkill(skillNow(), function () { return nextReview(c, b.getAttribute('data-grade')); }).d));
       b.querySelector('small').textContent = wait;
       var gname = { hard: 'Hard', good: 'Good', easy: 'Easy' }[b.getAttribute('data-grade')];
       b.setAttribute('aria-label', gname + ': next review in ' + (wait === 'today' ? 'today' : wait.replace(' d', ' days').replace(' mo', ' months')));
@@ -118,7 +126,11 @@
   }
 
   /* ---------- rendering ---------- */
+  // Goes up with every drawing. A timer that answers or speaks for the card on screen notes it, and does nothing once
+  // something else was drawn; the place in the deck alone would not tell (a new deck starts at 0 too).
+  var turn = 0;
   function render(animate) {
+    turn++;
     els.legendTones.hidden = !state.toneColors;
     updateStats();
     els.btnUndo.disabled = undoStack.length === 0;
@@ -255,8 +267,8 @@
     }
     // The tone quizzes always speak: hearing the word is the question.
     if (animate && !testing && ((state.autoplay && !readingHidden && !faceHidden) || practiceNow() === 'listen' || practiceNow() === 'dictate' || practiceNow() === 'tone' || !!toneQ) && userHasInteracted) {
-      var pos = state.pos;
-      setTimeout(function () { if (state.pos === pos && currentIndex() !== null) speakParts([c.zh], null); }, 280);
+      var mine = turn;
+      setTimeout(function () { if (turn === mine) speakParts([c.zh], null); }, 280);
     }
   }
   var userHasInteracted = false;
@@ -274,12 +286,17 @@
       els.endText.textContent = 'The vocabulary list is empty, so there is nothing to study. See the error message above.';
       els.cardCounter.textContent = 'Card 0 / 0';
     } else if (!total) {
-      els.endEmoji.textContent = state.mode === 'unmarked' ? '🎉' : '📭';
-      els.endTitle.textContent = state.mode === 'learning' ? 'No learning cards' : state.mode === 'trouble' ? 'No trouble ' + noun(2) : 'No new cards';
-      els.endText.textContent = state.mode === 'learning'
-        ? 'You have not marked any card as “Still learning” yet. Study all cards and swipe left on words you want to practise.'
-        : state.mode === 'trouble' ? 'Nothing here has been missed ' + TROUBLE_MISSES + ' times or more and is still not known. Choose a study mode to go on.'
-        : 'Every word is already marked as Known or Learning.';
+      var none = {
+        due: ['🎉', 'Nothing is due', 'No reviews are waiting here right now. Learn some new cards, or come back tomorrow.'],
+        learning: ['📭', 'No learning cards', 'You have not marked any card as “Still learning” yet. Study all cards and swipe left on ' + noun(2) + ' you want to practise.'],
+        unmarked: ['🎉', 'No new cards', 'Every ' + noun(1) + ' here is already marked as Known or Learning.'],
+        hard: ['📭', 'No hard ' + noun(2), 'The ' + noun(2) + ' you mark “Still learning” collect here, most missed first.'],
+        trouble: ['📭', 'No trouble ' + noun(2), 'Nothing here has been missed ' + TROUBLE_MISSES + ' times or more and is still not known. Choose a study mode to go on.'],
+        all: ['📭', 'No cards here', 'No ' + noun(1) + ' fits this level, topic and practice style. Choose another one.']
+      }[state.mode];
+      els.endEmoji.textContent = none[0];
+      els.endTitle.textContent = none[1];
+      els.endText.textContent = none[2];
       els.cardCounter.textContent = 'Card 0 / 0';
     } else {
       els.endEmoji.textContent = '🎉';

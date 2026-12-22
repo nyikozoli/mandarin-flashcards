@@ -285,8 +285,8 @@
     // A different word order can still be good Chinese, so a mismatch shows the sentence and leaves the mark to you.
     if (!ok) { setRevealed(true); return; }
     if (testing) { act('known'); return; }
-    var pos = state.pos;
-    setTimeout(function () { if (state.pos === pos && !busy) act('known'); }, 900);
+    var mine = turn;
+    setTimeout(function () { if (turn === mine && !busy) act('known'); }, 900);
   }
   // Words that are easy to mix up with this one: the same syllables in other tones (买 mǎi / 卖 mài, 他 / 她 / 它),
   // and a few characters that differ by a stroke. Look-alikes come first; at most three; never one that can also
@@ -416,8 +416,8 @@
       : state.practice === 'cloze' || state.practice === 'pairs' ? 'Not quite. The answer is ' + right.zh + ', ' + right.py + '.'
       : 'Not quite. The answer is: ' + shortText(right.en) + '.');
     if (testing) { act(ok ? 'known' : 'learning'); return; }
-    var pos = state.pos;
-    setTimeout(function () { if (state.pos === pos && !busy) act(ok ? 'known' : 'learning'); }, ok ? 650 : 1800);
+    var mine = turn;
+    setTimeout(function () { if (turn === mine && !busy) act(ok ? 'known' : 'learning'); }, ok ? 650 : 1800);
   }
   // The meaning prompt: the first language on large, the others below it.
   function promptMeanings(c, short) {

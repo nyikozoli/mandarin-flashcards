@@ -39,16 +39,20 @@
   }
   function progressSnapshot() {
     var read = marksOf('read');
-    var other = state.deckType === 'sentences' ? 'words' : 'sentences', mem = {};
+    // A short round (Just 5 cards, rehearse) is not a place to come back to: what is saved is the deck and style from
+    // before it, with the cards answered in the round behind you.
+    var r = roundReturn, type = r && r.deckType ? r.deckType : state.deckType, home = r ? state.deckMemory[type] : null;
+    var place = home ? afterRound(home) : { mode: state.mode, deck: state.deck.map(function (i) { return cards[i].zh; }), pos: state.pos, shuffled: state.shuffled };
+    var other = type === 'sentences' ? 'words' : 'sentences', mem = {};
     if (state.deckMemory[other]) mem[other] = state.deckMemory[other];
     return {
       version: 1,
       format: FORMAT,
       status: read.status,
-      mode: state.mode,
-      deck: state.deck.map(function (i) { return cards[i].zh; }),
-      pos: state.pos,
-      shuffled: state.shuffled,
+      mode: place.mode,
+      deck: place.deck,
+      pos: place.pos,
+      shuffled: place.shuffled,
       autoReveal: state.autoReveal,
       rate: state.rate,
       voice: state.voice,
@@ -90,7 +94,7 @@
       blitzBest: state.blitzBest,
       exams: state.exams,
       milestones: state.milestones,
-      practice: state.practice,
+      practice: r && r.practice ? r.practice : state.practice,
       order: state.order,
       toneColors: state.toneColors,
       fadePinyin: state.fadePinyin,
@@ -100,7 +104,7 @@
       autoplay: state.autoplay,
       vibrate: state.vibrate,
       seenTour: state.seenTour,
-      deckType: state.deckType
+      deckType: type
     };
   }
   function save() {
@@ -210,7 +214,7 @@
       ['words', 'sentences'].forEach(function (t) {
         var dm = saved.deckMemory[t];
         if (!dm || typeof dm !== 'object' || !MODE_NAMES[dm.mode] || !Array.isArray(dm.deck)) return;
-        state.deckMemory[t] = { mode: dm.mode, deck: dm.deck.filter(function (z) { return typeof z === 'string' && hasAny(z); }), pos: clampInt(dm.pos, 0, 100000), shuffled: !!dm.shuffled };
+        state.deckMemory[t] = { mode: dm.mode, deck: dm.deck.filter(function (z) { return typeof z === 'string' && hasAny(z); }), pos: clampInt(dm.pos, 0, 100000), shuffled: !!dm.shuffled, skill: typeof dm.skill === 'string' ? dm.skill : '' };
       });
     }
     if (saved) readActivity(saved.activity, state.activity);
@@ -269,11 +273,14 @@
     var deck = [];
     if (saved && Array.isArray(saved.deck)) {
       var used = {};
+      // In Due and Trouble words a missed card stands in the deck twice: it comes back at the end.
+      var twice = state.mode === 'due' || state.mode === 'trouble';
       saved.deck.forEach(function (z) {
-        if (typeof z === 'string' && has(z) && !used[z]) { used[z] = true; deck.push(byZh[z]); }
+        if (typeof z === 'string' && has(z) && (twice || !used[z])) { used[z] = true; deck.push(byZh[z]); }
       });
     }
-    var deckOk = !rehearseGone && deck.length > 0 && (state.mode !== 'all' || deck.length === buildDeck('all').length) && deck.every(function (i) { return inLevel(cards[i]); });
+    var deckOk = !rehearseGone && deck.length > 0 && (state.mode !== 'all' || deck.length === buildDeck('all').length) && deck.every(function (i) { return inLevel(cards[i]); }) &&
+      (state.mode !== 'due' || !dueDeckStale(deck, clampInt(saved.pos, 0, deck.length)));
     if (deckOk) {
       state.deck = deck;
       state.pos = clampInt(saved.pos, 0, deck.length);
@@ -283,6 +290,6 @@
       state.pos = 0;
       state.shuffled = false;
     }
-    state.revealed = state.autoReveal;
+    state.revealed = startsRevealed();
   }
 

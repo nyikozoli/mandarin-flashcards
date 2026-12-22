@@ -267,6 +267,80 @@
         onSyncStorage({ key: SYNC_KEY });
         checks['other tabs follow sign-in and sign-out'] = joined && !sync.session;
       })
+      .then(function () {
+        // An hour after sign-in the token is spent: an upload renews it first, and once more when the server refuses it.
+        var seen = [], applied = { status: 200, body: [{ applied: true, server_updated_at: '2026-05-05T10:00:00.000000+00:00' }] };
+        var renew = function () { seen.push('token'); return { status: 200, body: { access_token: jwt, refresh_token: 'refresh-6', expires_in: 3600 } }; };
+        var start = function (fresh) { sync.session = session(fresh); sync.dirty = true; sync.conflict = false; sync.busy = false; sync.lastSyncedAt = null; sync.sent = ''; seen = []; };
+        start(false);
+        reply = { '/auth/v1/token': renew, '/auth/v1/logout': function () { seen.push('logout'); return { status: 204, body: null }; },
+          '/rest/v1/rpc/upsert_progress': function () { seen.push('push'); return applied; } };
+        return flushPush().then(function () {
+          checks['an upload renews an expired sign-in first'] = seen.join() === 'token,push' && !!sync.session && !!sync.lastSyncedAt;
+          start(true);
+          reply['/rest/v1/rpc/upsert_progress'] = function () { seen.push('push'); return seen.length === 1 ? { status: 401, body: { message: 'JWT expired' } } : applied; };
+          return flushPush();
+        }).then(function () {
+          checks['a refused token is renewed once'] = seen.join() === 'push,token,push' && !!sync.session && !!sync.lastSyncedAt;
+          start(false);
+          return flushPush(true);
+        }).then(function () {
+          checks['a closing page does not spend the refresh token'] = !seen.length && sync.dirty === true && !!sync.session;
+          // The sign-in stays here while changes made here cannot be uploaded.
+          start(true);
+          reply['/rest/v1/rpc/upsert_progress'] = function () { return 'offline'; };
+          return moveSignIn();
+        }).then(function (code) {
+          checks['the sign-in stays while changes wait to upload'] = code === false && !!sync.session && sync.dirty === true && !sync.moveCode;
+        });
+      })
+      .then(function () {
+        // Another device uploaded. A copy that did not change here takes it; one that did, or that never synced, asks.
+        var row = { version: 1, updated_at: '2026-06-06T10:00:00.000000+00:00', data: { status: {} } }, took = [], pushes = 0;
+        var realImport = applyImport;
+        applyImport = function (d) { took.push(d); };
+        reply = { '/rest/v1/progress': function () { return { status: 200, body: [row] }; },
+          '/rest/v1/rpc/upsert_progress': function () { pushes++; return { status: 200, body: [{ applied: true, server_updated_at: '2026-06-06T11:00:00.000000+00:00' }] }; } };
+        var start = function (dirty, last) {
+          closeOverlay(els.confirmDialog);
+          sync.session = session(true); sync.dirty = dirty; sync.conflict = false; sync.busy = false; sync.lastSyncedAt = last; sync.sent = ''; took = [];
+        };
+        var asked = function () { return !els.confirmDialog.hidden && sync.conflict === true && !took.length; };
+        var old = '2026-05-05T10:00:00.000000+00:00', marks = state.status, activity = state.activity;
+        start(false, old);
+        syncNow();
+        return new Promise(function (ok) { setTimeout(ok, 30); }).then(function () {
+          checks['an unchanged device takes the cloud copy without asking'] = took.length === 1 && els.confirmDialog.hidden && sync.lastSyncedAt === row.updated_at && !sync.dirty;
+          start(true, old);
+          return reconcile();
+        }).then(function () {
+          var both = asked() && /Both copies changed/.test(els.confirmText.textContent);
+          start(false, null);
+          state.activity = { '2026-01-01': { k: 1, l: 0, r: 0 } };
+          return reconcile().then(function () {
+            checks['two changed copies, or a first sync, still ask'] = both && asked() && /has not synced with this account yet/.test(els.confirmText.textContent);
+          });
+        }).then(function () {
+          // The last upload arrived but its reply did not (the page was closing): it is not another device's change.
+          start(true, old);
+          var mine = transferable();
+          row = { version: 1, updated_at: '2026-06-07T10:00:00.000000+00:00', data: {} };
+          Object.keys(mine).reverse().forEach(function (k) { row.data[k] = mine[k]; });
+          sync.sent = fingerprint(mine);
+          return reconcile();
+        }).then(function () {
+          checks['an upload whose reply was lost is known again'] = els.confirmDialog.hidden && !took.length && !pushes && sync.lastSyncedAt === row.updated_at && !sync.dirty;
+        }).then(function () { applyImport = realImport; state.status = marks; state.activity = activity; },
+          function (e) { applyImport = realImport; state.status = marks; state.activity = activity; throw e; });
+      })
+      .then(function () {
+        // Browsers refuse a keepalive body over 64 KB: a bigger one goes as a normal request.
+        var alive = [];
+        reply = { '/rest/v1/big': function (init) { alive.push(init.keepalive === true); return { status: 200, body: null }; } };
+        return syncApi('/rest/v1/big', { method: 'POST', keepalive: true, body: { x: 'a' } })
+          .then(function () { return syncApi('/rest/v1/big', { method: 'POST', keepalive: true, body: { x: new Array(66000).join('a') } }); })
+          .then(function () { checks['a large upload on close goes without keepalive'] = alive.join() === 'true,false'; });
+      })
       .catch(function (e) { checks['ran without errors'] = false; checks.error = e && e.message ? e.message : String(e); })
       .then(function () {
         readStoredSession = keep.readStored;
@@ -285,7 +359,7 @@
         els.syncStatus.textContent = keep.statusLine;
         var names = Object.keys(checks).filter(function (k) { return k !== 'error'; });
         var failedNames = names.filter(function (k) { return !checks[k]; });
-        var expectedChecks = 14;
+        var expectedChecks = 22;
         var ok = !failedNames.length && names.length === expectedChecks;
         return { name: name, ok: ok, info: false,
           detail: (ok ? names.join(', ') : 'Failed: ' + (failedNames.join(', ') || 'only ' + names.length + ' of ' + expectedChecks + ' steps ran')) + (checks.error ? ' — ' + checks.error : '') };
@@ -482,6 +556,8 @@
         only();
         els.gradeRow.querySelector('.hard').click();
         var hard = state.srs[w.zh].b === 2 && state.srs[w.zh].d === addDays(SRS_DAYS[2]);
+        // Good moves a card on once its review is due.
+        state.srs[w.zh] = { b: 2, d: dayKey() };
         only();
         key('ArrowRight');
         var good = state.srs[w.zh].b === 3;

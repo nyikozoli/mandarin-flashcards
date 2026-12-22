@@ -44,7 +44,7 @@
     state.deck = buildDeck(mode);
     state.pos = 0;
     state.shuffled = false;
-    state.revealed = state.autoReveal;
+    state.revealed = startsRevealed();
     undoStack = [];
     render(true);
     save();
@@ -57,14 +57,15 @@
   function shuffleDeck() {
     if (!state.deck.length) { toast('There are no cards to shuffle in this mode.'); return; }
     stopSpeech();
-    var d = state.deck;
+    // A new array, as in every other deck change, so an answer still flying off knows the deck is not its own (act()).
+    var d = state.deck = state.deck.slice();
     for (var i = d.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
       var t = d[i]; d[i] = d[j]; d[j] = t;
     }
     state.pos = 0;
     state.shuffled = true;
-    state.revealed = state.autoReveal;
+    state.revealed = startsRevealed();
     undoStack = [];
     render(true);
     save();

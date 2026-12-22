@@ -86,13 +86,14 @@
     var r = rehearseCard, c = wordByZh(r.zh), entry = null, wait = -1;
     rehearseCard = null;
     if (!c) { render(true); return false; }
+    coverGap();
+    var before = testing || kind === 'skip' ? null : gameMark(c);
     withSkill(rehearseSkill(r.code), function () {
       entry = { rehearse: r.code, pos: state.pos, zh: c.zh, prev: state.status[c.zh] || null, srs: state.srs[c.zh] || null,
         miss: state.misses[c.zh] || 0, day: dayKey(), kind: kind, requeued: false };
       if (kind === 'known' || kind === 'learning') {
-        applySrs(c, kind, grade);
-        state.status[c.zh] = markAfter(c, kind);
-        if (kind === 'known') wait = SRS_DAYS[state.srs[c.zh].b];
+        gradeCard(c, kind, grade);
+        if (kind === 'known') wait = daysUntil(state.srs[c.zh].d);
       }
     });
     undoStack.push(entry);
@@ -101,11 +102,12 @@
       else { answeringRehearse = true; try { recordAnswer(kind, c, entry.prev, wait); } finally { answeringRehearse = false; } }
     }
     stopSpeech();
-    state.revealed = state.autoReveal;
+    state.revealed = startsRevealed();
     resetCardPosition();
     render(true);
-    save();
     afterAnswer(kind);
+    if (before) entry.game = gameGain(before);
+    save();
     return true;
   }
   // Undoes a rehearse answer: its marks go back and the card is shown again.
@@ -117,6 +119,7 @@
     });
     var a = state.activity[h.day];
     if (a && (h.kind === 'known' || h.kind === 'learning')) { if (h.kind === 'known') a.k = Math.max(0, a.k - 1); else a.l = Math.max(0, a.l - 1); a.r = Math.max(0, (a.r || 0) - 1); }
+    undoGain(h.game, h.day, h.kind);
     rehearseCard = { zh: h.zh, code: h.rehearse };
     state.revealed = false;
     stopSpeech();
@@ -172,7 +175,8 @@
     fixStyleForDeck();
     useSkill(skillOf(state.practice));
     syncPracticeSelect();
-    if (recallDeck()) { render(true); save(); } else setMode('all');
+    var home = state.deckMemory[state.deckType];
+    if (recallDeck()) { render(true); save(); } else setMode(home ? home.mode : 'all');
     if (!testing) toast('Round done. Back to your deck.', 3000);
     return true;
   }

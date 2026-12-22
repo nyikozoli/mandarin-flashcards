@@ -316,7 +316,7 @@
     if (!ok) { input.select(); return; }
     input.disabled = true;
     if (testing) { act('known'); return; }
-    var pos = state.pos;
-    setTimeout(function () { if (state.pos === pos && !busy) act('known'); }, 800);
+    var mine = turn;
+    setTimeout(function () { if (turn === mine && !busy) act('known'); }, 800);
   }
 

@@ -1,6 +1,42 @@
 {
   "releases": [
     {
+      "version": "3.18",
+      "date": "2026-12-22",
+      "title": "Bug fixes: sync, the review schedule and your streak",
+      "groups": [
+        {
+          "name": "Sync",
+          "items": [
+            "You stay signed in. After an hour without a restart, the next upload signed you out; the app now renews the sign-in first.",
+            "The “Both copies changed” question comes only when both really did. A device you changed nothing on simply takes the newer cloud copy, and your own last upload is no longer mistaken for another device's.",
+            "Moving the sign-in to the iPhone app waits until your latest changes are uploaded.",
+            "Progress over 64 KB uploads when you leave the page.",
+            "An update no longer risks installing the previous version again."
+          ]
+        },
+        {
+          "name": "Reviews and decks",
+          "items": [
+            "A right answer moves a word up only when it is due. Before, three right answers in one sitting were enough to make a new word Known. Words that became Known that way keep their mark.",
+            "“Just 5 cards” no longer shows the same five again afterwards, and reloading during it keeps your place.",
+            "A Due deck finished yesterday makes way for today's reviews, and Listening no longer gets Reading's Due deck.",
+            "“Always show the meaning” no longer gives away the answer in Multiple choice, Listening and the other question styles.",
+            "Changing the level or mode right after an answer no longer marks a different card, and a word picked from the list shows even when a rehearse card was up.",
+            "An empty deck says what is empty, and a new exam always starts at question 1."
+          ]
+        },
+        {
+          "name": "Streak and progress",
+          "items": [
+            "Streak freezes also work when the app stays open overnight; before, they were used only when it started.",
+            "Undo also takes back the XP, quest progress, goal, seals and story episode the answer brought. An episode you already read stays open.",
+            "The calendar keeps a day green when you raise your goal later, and the word list's counts match its rows."
+          ]
+        }
+      ]
+    },
+    {
       "version": "3.17",
       "date": "2026-12-20",
       "title": "Clearer feedback, and read-aloud on iPhone",

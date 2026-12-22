@@ -29,6 +29,7 @@
     useDeckType(p.deckType === 'sentences' ? 'sentences' : 'words');
     restore(p);
     migrateSrs();
+    applyFreezes();
     undoStack = [];
     syncSettingsUI();
     render(true);

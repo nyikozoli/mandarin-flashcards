@@ -106,7 +106,8 @@
       if (!syncEnabled() || !sync.session) return;
       askConfirm('Move this sign-in to the app?', 'Safari signs out here and shows a code. Paste it into Settings → Sync in the app on your Home Screen. The code works once; keep it to yourself, as it signs in to your account.', 'Move it', function () {
         moveSignIn().then(function (code) {
-          setSyncStatus(code ? 'Signed out here. Copy the code below and paste it into the installed app.' : 'There is no sign-in to move.', !code);
+          setSyncStatus(code ? 'Signed out here. Copy the code below and paste it into the installed app.'
+            : code === false ? 'This device has changes that are not uploaded yet, so its sign-in stays here. Press Sync now, then move it.' : 'There is no sign-in to move.', !code);
         }).catch(onSyncError);
       });
     });
@@ -322,7 +323,7 @@
     });
     on('optAutoReveal', 'change', function () {
       state.autoReveal = els.optAutoReveal.checked;
-      if (currentIndex() !== null) setRevealed(state.autoReveal);
+      if (currentIndex() !== null) setRevealed(!rehearseCard && startsRevealed());
       save();
     });
     on('optVoice', 'change', function () {
@@ -363,13 +364,13 @@
       var v = els.optPractice.value, type = v.indexOf('s-') === 0 ? 'sentences' : 'words', prevPractice = state.practice;
       var p = type === 'sentences' ? v.slice(2) : v;
       state.practice = PRACTICE[p] ? p : 'zh';
-      state.revealed = state.autoReveal && state.practice === 'zh';
+      state.revealed = startsRevealed();
       stopSpeech();
-      var skillChanged = useSkill(skillOf(state.practice));
+      var prevSkill = state.skill, skillChanged = useSkill(skillOf(state.practice));
       // Similar words, tone pairs and rehearsing study a smaller deck, so entering, leaving or switching between them rebuilds it.
       var smallDeck = function (p) { return p === 'pairs' || p === 'tonepair' || isRehearseStyle(p); };
       var pairsChanged = prevPractice !== state.practice && (smallDeck(prevPractice) || smallDeck(state.practice));
-      if (type !== state.deckType) switchDeck(type, skillChanged);
+      if (type !== state.deckType) switchDeck(type, prevSkill);
       // A Due, Learning or Hardest deck was built from the previous skill's marks.
       else if ((skillChanged && state.mode !== 'all') || pairsChanged) setMode(state.mode);
       else { render(true); save(); }
@@ -481,6 +482,7 @@
     updateTopicBtn();
     renderCombo();
     if (applyFreezes()) save();
+    watchDay();
     // A goal already reached today (on another device, or before this version) still opens its episode.
     if (checkStoryUnlock()) save();
     renderWotd();

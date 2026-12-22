@@ -36,21 +36,37 @@
     state.deck = pool;
     state.pos = 0;
     state.shuffled = false;
-    state.revealed = state.autoReveal && state.practice === 'zh';
+    state.revealed = startsRevealed();
     undoStack = [];
     // Set last: changing deck, mode or skill ends a round (see setMode, useDeckType, useSkill).
-    roundReturn = { quick: true };
+    // done: the cards answered in the round, { headword: kind } (act(), undo()), for afterRound().
+    roundReturn = { quick: true, done: {} };
     render(true);
     save();
     // In the typed styles the field takes the focus (inside the tap, so a phone opens its keyboard).
     if (!testing) { try { (typedQ ? els.typedInput : els.revealHint).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
     return true;
   }
+  // The deck from before the round (a deckMemory entry), with the cards the round answered put behind the place in it, so
+  // they do not come up a second time. One that was missed comes back at the end of a Due or Trouble deck, as always.
+  function afterRound(m) {
+    var done = (roundReturn && roundReturn.done) || {}, ahead = m.deck.slice(m.pos);
+    var hit = ahead.filter(function (z) { return done[z]; }), rest = ahead.filter(function (z) { return !done[z]; });
+    var again = m.mode === 'due' || m.mode === 'trouble' ? hit.filter(function (z, i) { return done[z] === 'learning' && hit.indexOf(z) === i; }) : [];
+    return { mode: m.mode, deck: m.deck.slice(0, m.pos).concat(hit, rest, again), pos: m.pos + hit.length, shuffled: m.shuffled, skill: m.skill };
+  }
+  // Leaves the round for the deck from before it; false when that deck no longer fits.
+  function leaveQuickRound() {
+    var m = state.deckMemory[state.deckType];
+    if (m) state.deckMemory[state.deckType] = afterRound(m);
+    roundReturn = null;
+    return recallDeck();
+  }
   // Called when the round's deck ends: back to the deck from before it, then the finish.
   function endQuickRound() {
     if (!inQuickRound()) return false;
-    roundReturn = null;
-    if (recallDeck()) { render(true); save(); } else setMode('all');
+    var home = state.deckMemory[state.deckType];
+    if (leaveQuickRound()) { render(true); save(); } else setMode(home ? home.mode : 'all');
     showQuickDone();
     return true;
   }
